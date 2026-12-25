@@ -17,7 +17,10 @@ export async function POST(req: Request) {
       enable_preprocessing: true,
       output_audio_codec: "mp3",
     });
-    return Response.json({ audio: res.audios.join(""), mime: "audio/mpeg" });
+    // Long text comes back in several chunks: decode each, then re-encode once
+    // (joining base64 strings directly breaks at the padding).
+    const audio = Buffer.concat(res.audios.map((a) => Buffer.from(a, "base64"))).toString("base64");
+    return Response.json({ audio, mime: "audio/mpeg" });
   } catch (e) {
     return errorResponse(e);
   }
