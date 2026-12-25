@@ -38,6 +38,22 @@ All trap rules are plain arithmetic in [`mobile/src/lib/traps.ts`](mobile/src/li
 - **Phone reminders:** scheduled on the phone itself, 9 am the day before money would be lost.
 - **WhatsApp:** the alert as Tamil text plus a Bulbul **voice note**, sent through Twilio. A parent can also send a bill photo to the WhatsApp number and get it read back.
 
+## Screens
+
+| Screen | What it does | Design reference (Refero) |
+|---|---|---|
+| Onboarding (10 steps) | Language, what Kaval catches, the ₹243 cliff, privacy, who it's for, pick your bills, meter, reminders, WhatsApp | Subo onboarding flow |
+| Home | Money you can keep in 30 days, traps, electricity cliff, bills coming up | Subo overview |
+| Bills | Grouped by category with totals, search, bills vs subscriptions | Subo list |
+| Alerts | Filter pills; Done / Later / Listen; cancel guides; "Kept" history | Coinbase notifications |
+| Insights | Cost per month/year, 6-month due chart, category split, biggest bills | Dime insights |
+| Calendar | Month grid with dots on due days | Planny calendar |
+| Ask Kaval | Chat: type or speak a question; Sarvam 105B answers, Bulbul reads it | — |
+| Electricity | 500 grid, Prism chance, 105B saving plan, meter by photo or voice | Copilot threshold tag |
+| Add bill | Photo (Document AI), Tamil voice (Saaras + 105B) or typing | Subo |
+| Bill detail, Cancel guide | Paid / used today, history, step-by-step cancel for Netflix, Hotstar, Prime, Spotify… | — |
+| Me, Family, Reminders, About | Profile, WhatsApp recipients, reminder time and types, privacy | Clearful settings |
+
 ## Sarvam products used
 
 | Product | Where | File |
