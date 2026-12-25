@@ -37,7 +37,7 @@ export async function POST(req: Request) {
       model: "sarvam-105b",
       reasoning_effort: "low",
       temperature: 0.3,
-      max_tokens: 500,
+      max_tokens: 3000, // reasoning tokens count against this
       messages: [
         {
           role: "system",
