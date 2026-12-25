@@ -4,6 +4,8 @@
 
 Built for the **Sarvam Year-End Hackathon** · Track: **Save More Money**.
 
+**Live server:** <https://kaval-lake.vercel.app> (the iPhone app talks to it; the root page is the 500-Unit Watch web version).
+
 ## The headline trap: Tamil Nadu's 500-unit cliff
 
 Tamil Nadu bills homes every two months. At or under 500 units the cheaper schedule applies. Go one unit over and the whole bill moves to the costlier schedule:
