@@ -7,7 +7,7 @@ import { relDays, shortDate } from "@/lib/dates";
 import { resolveTrap, snoozeTrap, useHome } from "@/lib/store";
 import { activeTraps, savedTotal, totalAtRisk, type Trap, type TrapKind } from "@/lib/traps";
 import type { Lang } from "@/lib/types";
-import { Button, Card, Chip, Dot, Eyebrow, L, Segmented, dayColor, rupees, useTopPad } from "@/ui/kit";
+import { Button, Card, Chip, Dot, Eyebrow, L, Segmented, dayColor, rupees, useTopPad, StatusFade, TAB_BAR_SPACE } from "@/ui/kit";
 import { C, S, T } from "@/ui/theme";
 
 /**
@@ -36,69 +36,72 @@ export default function AlertsScreen() {
   const wins = [...home.wins].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: S.page, paddingBottom: 40, gap: S.gap }}>
-      <Text style={T.largeTitle}>{L(lang, "எச்சரிக்கைகள்", "Alerts")}</Text>
-      <Segmented
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: "open", label: L(lang, `கவனிக்க (${traps.length})`, `To do (${traps.length})`) },
-          { value: "done", label: L(lang, "மிச்சம்", "Kept") },
-        ]}
-      />
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: S.page, paddingBottom: TAB_BAR_SPACE, gap: S.gap }}>
+        <Text style={T.largeTitle}>{L(lang, "எச்சரிக்கைகள்", "Alerts")}</Text>
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "open", label: L(lang, `கவனிக்க (${traps.length})`, `To do (${traps.length})`) },
+            { value: "done", label: L(lang, "மிச்சம்", "Kept") },
+          ]}
+        />
 
-      {tab === "open" ? (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.page }} contentContainerStyle={{ paddingHorizontal: S.page, gap: 8 }}>
-            {(
-              [
-                ["all", L(lang, "எல்லாம்", "All")],
-                ["power", L(lang, "மின்சாரம்", "Electricity")],
-                ["due", L(lang, "கட்ட வேண்டியவை", "Due soon")],
-                ["subs", L(lang, "சந்தாக்கள்", "Subscriptions")],
-                ["price", L(lang, "விலை உயர்வு", "Price rises")],
-              ] as [Filter, string][]
-            ).map(([k, label]) => (
-              <Chip key={k} label={label} on={filter === k} onPress={() => setFilter(k)} />
+        {tab === "open" ? (
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.page }} contentContainerStyle={{ paddingHorizontal: S.page, gap: 8 }}>
+              {(
+                [
+                  ["all", L(lang, "எல்லாம்", "All")],
+                  ["power", L(lang, "மின்சாரம்", "Electricity")],
+                  ["due", L(lang, "கட்ட வேண்டியவை", "Due soon")],
+                  ["subs", L(lang, "சந்தாக்கள்", "Subscriptions")],
+                  ["price", L(lang, "விலை உயர்வு", "Price rises")],
+                ] as [Filter, string][]
+              ).map(([k, label]) => (
+                <Chip key={k} label={label} on={filter === k} onPress={() => setFilter(k)} />
+              ))}
+            </ScrollView>
+
+            {shown.length ? (
+              <Text style={T.small}>
+                {L(lang, "இவற்றைக் கவனித்தால் மிச்சம்:", "Deal with these to keep:")} <Text style={{ color: C.yellow, fontWeight: "600" }}>{rupees(totalAtRisk(shown))}</Text>
+              </Text>
+            ) : (
+              <Card style={{ alignItems: "center", gap: 8, paddingVertical: 34 }}>
+                <Text style={{ fontSize: 40 }}>🛡️</Text>
+                <Text style={T.label}>{L(lang, "இப்போது எதுவும் இல்லை", "Nothing to do right now")}</Text>
+                <Text style={[T.small, { textAlign: "center" }]}>{L(lang, "புதிய பொறி வந்தால் சொல்கிறோம்.", "We'll tell you when a new trap appears.")}</Text>
+              </Card>
+            )}
+
+            {shown.map((tr) => (
+              <AlertCard key={tr.id} trap={tr} lang={lang} />
             ))}
-          </ScrollView>
-
-          {shown.length ? (
-            <Text style={T.small}>
-              {L(lang, "இவற்றைக் கவனித்தால் மிச்சம்:", "Deal with these to keep:")} <Text style={{ color: C.yellow, fontWeight: "600" }}>{rupees(totalAtRisk(shown))}</Text>
-            </Text>
-          ) : (
-            <Card style={{ alignItems: "center", gap: 8, paddingVertical: 34 }}>
-              <Text style={{ fontSize: 40 }}>🛡️</Text>
-              <Text style={T.label}>{L(lang, "இப்போது எதுவும் இல்லை", "Nothing to do right now")}</Text>
-              <Text style={[T.small, { textAlign: "center" }]}>{L(lang, "புதிய பொறி வந்தால் சொல்கிறோம்.", "We'll tell you when a new trap appears.")}</Text>
+          </>
+        ) : (
+          <>
+            <Card>
+              <Eyebrow>{L(lang, "காவல் மூலம் மிச்சப்படுத்தியது", "Kept with Kaval")}</Eyebrow>
+              <Text style={[T.numeral, { marginTop: 6 }]}>{rupees(savedTotal(home))}</Text>
+              <Text style={T.small}>{L(lang, `${wins.length} முறை`, `${wins.length} times`)}</Text>
             </Card>
-          )}
-
-          {shown.map((tr) => (
-            <AlertCard key={tr.id} trap={tr} lang={lang} />
-          ))}
-        </>
-      ) : (
-        <>
-          <Card>
-            <Eyebrow>{L(lang, "காவல் மூலம் மிச்சப்படுத்தியது", "Kept with Kaval")}</Eyebrow>
-            <Text style={[T.numeral, { marginTop: 6 }]}>{rupees(savedTotal(home))}</Text>
-            <Text style={T.small}>{L(lang, `${wins.length} முறை`, `${wins.length} times`)}</Text>
-          </Card>
-          {wins.map((w) => (
-            <View key={w.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.line }}>
-              <Dot color={C.good} />
-              <View style={{ flex: 1 }}>
-                <Text style={T.label}>{w.title[lang]}</Text>
-                <Text style={T.small}>{shortDate(w.date, lang)}</Text>
+            {wins.map((w) => (
+              <View key={w.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.line }}>
+                <Dot color={C.good} />
+                <View style={{ flex: 1 }}>
+                  <Text style={T.label}>{w.title[lang]}</Text>
+                  <Text style={T.small}>{shortDate(w.date, lang)}</Text>
+                </View>
+                <Text style={[T.label, { color: C.good }]}>+{rupees(w.amount)}</Text>
               </View>
-              <Text style={[T.label, { color: C.good }]}>+{rupees(w.amount)}</Text>
-            </View>
-          ))}
-        </>
-      )}
-    </ScrollView>
+            ))}
+          </>
+        )}
+      </ScrollView>
+      <StatusFade />
+    </View>
   );
 }
 

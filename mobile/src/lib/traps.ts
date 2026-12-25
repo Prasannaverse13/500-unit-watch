@@ -73,7 +73,9 @@ export function findTraps(home: Home, now = new Date()): Trap[] {
     }
   }
 
-  for (const b of home.bills) {
+  // Bills picked in onboarding have typical prices and rough dates: no alerts until the family checks them.
+  const checked = home.bills.filter((b) => !b.needsReview);
+  for (const b of checked) {
     const days = daysUntil(b.nextDue);
 
     // 2. Late fees: a bill not yet paid, due in the next few days or overdue.
@@ -182,7 +184,7 @@ export function findTraps(home: Home, now = new Date()): Trap[] {
   // Apps already flagged as unused or ending a trial are not counted again here.
   const flagged = new Set(traps.filter((x) => x.kind === "unused" || x.kind === "trial").map((x) => x.billId));
   for (const cat of SAME_JOB) {
-    const same = home.bills.filter((b) => b.subscription && b.category === cat && !flagged.has(b.id));
+    const same = checked.filter((b) => b.subscription && b.category === cat && !flagged.has(b.id));
     if (same.length >= 2) {
       const cheapest = same.reduce((a, b) => (monthlyCost(a) <= monthlyCost(b) ? a : b));
       const names = same.map((b) => b.name).join(", ");

@@ -178,10 +178,11 @@ export const L = (lang: "ta" | "en", ta: string, en: string) => (lang === "ta" ?
  * Code-native, no image asset, so it stays sharp at any size.
  */
 export function Mark({ size = 56 }: { size?: number }) {
-  const dot = size / 6;
-  const gap = (size - dot * 4) / 3;
+  const dot = Math.floor(size / 6);
+  const gap = Math.floor((size - dot * 4) / 3);
+  // Width from whole pixels so four dots always fit on a row (no wrapping at small sizes).
   return (
-    <View style={{ width: size, height: size, flexDirection: "row", flexWrap: "wrap", gap }}>
+    <View style={{ width: dot * 4 + gap * 3, height: dot * 4 + gap * 3, flexDirection: "row", flexWrap: "wrap", gap }}>
       {Array.from({ length: 16 }, (_, i) => (
         <View
           key={i}
@@ -211,7 +212,9 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
             onChange(o.value);
           }}
           style={{ flex: 1, minHeight: 44, borderRadius: R.chip, alignItems: "center", justifyContent: "center", backgroundColor: value === o.value ? C.card2 : "transparent" }}>
-          <Text style={{ fontSize: 16, fontWeight: "600", color: value === o.value ? C.text : C.muted }}>{o.label}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 16, fontWeight: "600", color: value === o.value ? C.text : C.muted, paddingHorizontal: 6 }}>
+            {o.label}
+          </Text>
         </Pressable>
       ))}
     </View>
@@ -267,4 +270,13 @@ export function IconButton({ icon, label, onPress, badge }: { icon: SymbolViewPr
 
 export function Divider() {
   return <View style={{ height: 1, backgroundColor: C.line, marginLeft: 52 }} />;
+}
+
+/** Space for the floating iOS tab bar at the bottom of tab screens. */
+export const TAB_BAR_SPACE = 120;
+
+/** A dark band behind the status bar, so scrolled content never runs under the clock and Dynamic Island. */
+export function StatusFade() {
+  const insets = useSafeAreaInsets();
+  return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top + 6, backgroundColor: "rgba(0,0,0,0.92)" }} />;
 }

@@ -50,7 +50,15 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
-      <Stack screenOptions={{ contentStyle: { backgroundColor: C.bg }, headerTintColor: C.text, headerShadowVisible: false, headerBackButtonDisplayMode: "minimal" }}>
+      <Stack
+        screenOptions={{
+          contentStyle: { backgroundColor: C.bg },
+          headerTintColor: C.text,
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: "minimal",
+          // Transparent headers get the iOS dark blur, so scrolled content never sits bare under the back button.
+          headerBlurEffect: "systemChromeMaterialDark",
+        }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="add"

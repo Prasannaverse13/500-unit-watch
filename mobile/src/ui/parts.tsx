@@ -35,29 +35,33 @@ export function TrapCard({ trap, lang, width }: { trap: Trap; lang: Lang; width?
   );
 }
 
-/** Subo-style row: avatar | name + date | price + cycle. */
+/** Subo-style row: avatar | name + date | price + cycle. The right column never shrinks, so nothing overlaps. */
 export function BillRow({ bill, lang }: { bill: Bill; lang: Lang }) {
   const days = daysUntil(bill.nextDue);
   return (
     <Card onPress={() => router.push(`/bill/${bill.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14 }}>
       <Avatar name={bill.name} category={bill.category} />
-      <View style={{ flex: 1 }}>
-        <Text style={T.label} numberOfLines={1}>
-          {bill.name}
-        </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 }}>
-          <Dot color={dayColor(days)} size={7} />
-          <Text style={T.small} numberOfLines={1}>
-            {shortDate(bill.nextDue, lang)} · {relDays(days, lang)}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={[T.label, { flexShrink: 1 }]} numberOfLines={1}>
+            {bill.name}
           </Text>
           {bill.needsReview ? (
-            <Text style={{ fontSize: 12, fontWeight: "700", color: C.soon, marginLeft: 4 }}>{lang === "ta" ? "சரிபார்" : "CHECK"}</Text>
+            <View style={{ backgroundColor: "#3A2A10", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+              <Text style={{ fontSize: 11, fontWeight: "700", color: C.soon }}>{lang === "ta" ? "சரிபார்" : "CHECK"}</Text>
+            </View>
           ) : null}
         </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 }}>
+          <Dot color={dayColor(days)} size={7} />
+          <Text style={[T.small, { flexShrink: 1 }]} numberOfLines={1}>
+            {shortDate(bill.nextDue, lang)} · {relDays(days, lang)}
+          </Text>
+        </View>
       </View>
-      <View style={{ alignItems: "flex-end" }}>
+      <View style={{ alignItems: "flex-end", flexShrink: 0 }}>
         <Text style={[T.label, { fontVariant: ["tabular-nums"] }]}>{rupees(bill.amount)}</Text>
-        <Text style={T.small}>
+        <Text style={T.small} numberOfLines={1}>
           {CYCLE[bill.cycle][lang]}
           {bill.subscription && bill.autoRenew ? " ↻" : ""}
         </Text>
