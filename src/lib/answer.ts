@@ -1,0 +1,34 @@
+import "server-only";
+
+import { forecast, type Cycle } from "./forecast";
+import { sarvam } from "./sarvam";
+import { TN_DOMESTIC, cliffPenalty } from "./tariff";
+
+/**
+ * Sarvam 105B answers a family's question about their bills, in Tamil or
+ * English. Used by voice questions (/api/listen) and typed ones (/api/ask).
+ */
+export async function answerQuestion(question: string, ctx: { cycle?: Cycle | null; bills?: unknown[]; lang: "ta-IN" | "en-IN"; history?: { role: string; text: string }[] }) {
+  const f = ctx.cycle ? forecast(ctx.cycle) : null;
+  const today = new Date().toISOString().slice(0, 10);
+  const history = (ctx.history ?? []).slice(-6).map((m) => ({ role: m.role === "user" ? ("user" as const) : ("assistant" as const), content: m.text.slice(0, 600) }));
+  const res = await sarvam().chat.completionsV2({
+    model: "sarvam-105b",
+    reasoning_effort: "low",
+    temperature: 0.3,
+    max_tokens: 3000, // reasoning tokens count against this
+    messages: [
+      {
+        role: "system",
+        content: `You are Kaval, a warm helper for Tamil Nadu families with their household bills and subscriptions. Today is ${today}.
+Electricity tariff: bimonthly; at or under ${TN_DOMESTIC.cliff} units the cheaper schedule applies, and crossing it by even one unit adds about Rs ${cliffPenalty()}.
+Electricity status: ${JSON.stringify(f)}.
+Bills and subscriptions: ${JSON.stringify(ctx.bills ?? []).slice(0, 4000)}.
+Reply in ${ctx.lang === "ta-IN" ? "simple spoken Tamil (Tamil script)" : "simple English"}, at most 3 short sentences, with digits for numbers. No markdown. If you don't know, say so.`,
+      },
+      ...history,
+      { role: "user", content: question || "(silence)" },
+    ],
+  });
+  return (res.choices?.[0]?.message?.content ?? "").trim();
+}

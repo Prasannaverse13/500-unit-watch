@@ -1,7 +1,7 @@
 import { CATEGORIES, CYCLES, cleanBill } from "@/lib/billShape";
-import { forecast, type Cycle } from "@/lib/forecast";
+import { answerQuestion } from "@/lib/answer";
+import type { Cycle } from "@/lib/forecast";
 import { chatNoReasoning, errorResponse, sarvam } from "@/lib/sarvam";
-import { TN_DOMESTIC, cliffPenalty } from "@/lib/tariff";
 
 // Saaras: voice in. Three jobs:
 //  - "reading":  an elder reads the meter aloud → a number
@@ -59,27 +59,8 @@ Use well-known English names (Netflix, Jio, TNEB Electricity). Leave out any fie
 
     const cycle = JSON.parse(String(form.get("cycle") ?? "null")) as Cycle | null;
     const bills = JSON.parse(String(form.get("bills") ?? "[]")) as unknown[];
-    const f = cycle ? forecast(cycle) : null;
     const answerLang = lang.startsWith("en") ? "en-IN" : "ta-IN";
-
-    const res = await client.chat.completionsV2({
-      model: "sarvam-105b",
-      reasoning_effort: "low",
-      temperature: 0.3,
-      max_tokens: 3000, // reasoning tokens count against this
-      messages: [
-        {
-          role: "system",
-          content: `You help Tamil Nadu families with their household bills and subscriptions. Today is ${today()}.
-Electricity tariff: bimonthly; at or under ${TN_DOMESTIC.cliff} units the cheaper schedule applies, and crossing it by even one unit adds about Rs ${cliffPenalty()}.
-Electricity status: ${JSON.stringify(f)}.
-Bills and subscriptions: ${JSON.stringify(bills).slice(0, 4000)}.
-Reply in ${answerLang === "ta-IN" ? "simple spoken Tamil (Tamil script)" : "simple English"}, at most 3 short sentences, with digits for numbers. No markdown.`,
-        },
-        { role: "user", content: transcript || "(silence)" },
-      ],
-    });
-    const answer = (res.choices?.[0]?.message?.content ?? "").trim();
+    const answer = await answerQuestion(transcript, { cycle, bills, lang: answerLang });
     return Response.json({ transcript, lang: answerLang, answer });
   } catch (e) {
     return errorResponse(e);

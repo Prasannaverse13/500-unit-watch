@@ -43,10 +43,37 @@ export type Bill = {
   history: BillPayment[];
   /** paid for the current cycle */
   paid: boolean;
-  source: "photo" | "voice" | "typed" | "sample";
+  source: "photo" | "voice" | "typed" | "sample" | "onboarding";
+  /** added from the onboarding picker with a typical price: ask the family to check it */
+  needsReview?: boolean;
+};
+
+export type Member = { id: string; name: string; whatsapp: string; lang: Lang; relation: "self" | "parent" | "family" };
+
+/** What the family did about a trap. Done traps count toward "saved with Kaval". */
+export type TrapStatus = { status: "done" | "snoozed"; at: string; until?: string };
+
+export type Win = { id: string; date: string; amount: number; title: { ta: string; en: string } };
+
+export type ChatMsg = { role: "user" | "kaval"; text: string; ts: number; voice?: boolean };
+
+export type Prefs = {
+  reminderHour: number;
+  daysBefore: number;
+  /** trap kinds the family wants reminders for */
+  kinds: Record<string, boolean>;
+  /** send WhatsApp to family members automatically when a high trap appears */
+  autoWhatsapp: boolean;
 };
 
 export type Home = {
+  onboarded: boolean;
+  profile: { name: string; mode: "self" | "parents" | "both" };
+  members: Member[];
+  trapState: Record<string, TrapStatus>;
+  wins: Win[];
+  prefs: Prefs;
+  chat: ChatMsg[];
   bills: Bill[];
   /** electricity meter cycle for the 500-unit cliff */
   meter: Cycle | null;

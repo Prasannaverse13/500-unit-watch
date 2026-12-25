@@ -12,6 +12,7 @@ import { useVoice } from "@/lib/useVoice";
 import { Button, Chip, Eyebrow, inputStyle, tap } from "@/ui/kit";
 import { C, R, S, T } from "@/ui/theme";
 import { SymbolView } from "expo-symbols";
+import { sym } from "@/ui/icons";
 
 type Draft = Omit<Bill, "id" | "history" | "paid" | "source"> & { id?: string };
 
@@ -97,7 +98,7 @@ export default function AddSheet() {
       Alert.alert("", lang === "ta" ? "பெயரும் தொகையும் தேவை." : "A name and an amount are needed.");
       return;
     }
-    upsertBill({ ...existing, history: existing?.history ?? [], paid: existing?.paid ?? false, source, ...draft, id: draft.id ?? existing?.id ?? newId() });
+    upsertBill({ ...existing, history: existing?.history ?? [], paid: existing?.paid ?? false, source, ...draft, needsReview: false, id: draft.id ?? existing?.id ?? newId() });
     router.back();
   };
 
@@ -219,7 +220,7 @@ function Way({ icon, title, hint, onPress, busy, live }: { icon: string; title: 
         opacity: pressed || busy ? 0.7 : 1,
       })}>
       <View style={{ width: 46, height: 46, borderRadius: 46, backgroundColor: live ? C.bg : C.bg, alignItems: "center", justifyContent: "center" }}>
-        <SymbolView name={icon as never} tintColor={live ? C.late : C.text} size={22} fallback={null} />
+        <SymbolView name={sym(icon)} tintColor={live ? C.late : C.text} size={22} fallback={null} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[T.label, live && { color: C.bg }]}>{busy ? "…" : title}</Text>

@@ -1,4 +1,4 @@
-import { daysUntil } from "./dates";
+import { daysUntil, today } from "./dates";
 import { forecast } from "./forecast";
 import { TN_DOMESTIC, cliffPenalty } from "./tariff";
 import type { Bill, BillCycle, Category, Home } from "./types";
@@ -210,3 +210,19 @@ export function findTraps(home: Home, now = new Date()): Trap[] {
 }
 
 export const totalAtRisk = (traps: Trap[]) => traps.reduce((s, t) => s + t.saving, 0);
+
+/**
+ * Traps the family still needs to see: not snoozed, and not marked done in
+ * the last 25 days (so next month's late fee or renewal shows up again).
+ */
+export function activeTraps(home: Home, now = new Date()) {
+  const t = today(now);
+  return findTraps(home, now).filter((x) => {
+    const st = home.trapState?.[x.id];
+    if (!st) return true;
+    if (st.status === "snoozed") return !!st.until && st.until <= t;
+    return daysUntil(st.at, t) < -25;
+  });
+}
+
+export const savedTotal = (home: Home) => home.wins.reduce((s, w) => s + w.amount, 0);

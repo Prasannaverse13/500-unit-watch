@@ -1,15 +1,15 @@
 import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { Alert, Platform, ScrollView, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Alert, ScrollView, Text, View } from "react-native";
 
 import { say } from "@/lib/api";
 import { daysUntil } from "@/lib/dates";
 import { digestSpeech } from "@/lib/digest";
 import { forecast } from "@/lib/forecast";
 import { t } from "@/lib/i18n";
-import { sampleHome, setHome, setLang, useHome } from "@/lib/store";
-import { findTraps, monthlyCost, totalAtRisk } from "@/lib/traps";
-import { Button, Card, Chip, Eyebrow, SectionHeader, rupees, useTopPad } from "@/ui/kit";
+import { sampleHome, setHome, useHome } from "@/lib/store";
+import { activeTraps, monthlyCost, savedTotal, totalAtRisk } from "@/lib/traps";
+import { Button, Card, Eyebrow, IconButton, L, SectionHeader, rupees, useTopPad } from "@/ui/kit";
 import { BillRow, CliffBar, TrapCard } from "@/ui/parts";
 import { C, S, T } from "@/ui/theme";
 
@@ -17,20 +17,15 @@ export default function HomeScreen() {
   const home = useHome();
   const { lang } = home;
   const top = useTopPad();
-  const traps = useMemo(() => findTraps(home), [home]);
+  const traps = useMemo(() => activeTraps(home), [home]);
+  const kept = savedTotal(home);
+  const toReview = home.bills.filter((b) => b.needsReview);
   const total = totalAtRisk(traps);
   const monthly = home.bills.reduce((s, b) => s + monthlyCost(b), 0);
   const upNext = [...home.bills].sort((a, b) => a.nextDue.localeCompare(b.nextDue)).filter((b) => daysUntil(b.nextDue) <= 30).slice(0, 5);
   const f = home.meter ? forecast(home.meter) : null;
   const [speaking, setSpeaking] = useState(false);
 
-  // Web demo link: /?sample loads the sample household (handy for judges and screenshots).
-  useEffect(() => {
-    if (Platform.OS === "web" && typeof location !== "undefined") {
-      const q = new URLSearchParams(location.search);
-      if (q.has("sample")) setHome(sampleHome(q.get("lang") === "en" ? "en" : "ta"));
-    }
-  }, []);
 
   const listen = async () => {
     setSpeaking(true);
@@ -48,13 +43,13 @@ export default function HomeScreen() {
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: S.page, paddingBottom: 40 }} contentInsetAdjustmentBehavior="never">
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <View>
-          <Text style={T.largeTitle}>{t(lang, "appName")}</Text>
-          <Eyebrow style={{ marginTop: 2 }}>{t(lang, "tagline")}</Eyebrow>
+        <View style={{ flex: 1 }}>
+          <Eyebrow>{home.profile.name ? L(lang, `வணக்கம், ${home.profile.name}`, `Hello, ${home.profile.name}`) : t(lang, "tagline")}</Eyebrow>
+          <Text style={[T.largeTitle, { marginTop: 2 }]}>{t(lang, "appName")}</Text>
         </View>
-        <View style={{ flexDirection: "row", gap: 6 }}>
-          <Chip label="த" on={lang === "ta"} onPress={() => setLang("ta")} />
-          <Chip label="EN" on={lang === "en"} onPress={() => setLang("en")} />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <IconButton icon="calendar" label={L(lang, "காலண்டர்", "Calendar")} onPress={() => router.push("/calendar")} />
+          <IconButton icon="bubble.left.and.text.bubble.right.fill" label={L(lang, "கேளுங்கள்", "Ask")} onPress={() => router.push("/ask")} />
         </View>
       </View>
 
@@ -75,6 +70,7 @@ export default function HomeScreen() {
                 {rupees(total)}
               </Text>
               <Text style={[T.small, { color: C.text }]}>{traps.length ? t(lang, "trapsFound", { n: traps.length }) : t(lang, "noTraps")}</Text>
+              {kept > 0 ? <Text style={[T.small, { color: C.good, marginTop: 4 }]}>{L(lang, `இதுவரை ${rupees(kept)} மிச்சம்`, `${rupees(kept)} kept so far`)}</Text> : null}
             </Card>
             <View style={{ flex: 1, gap: S.gap }}>
               <Card style={{ flex: 1, justifyContent: "center" }}>
@@ -93,9 +89,19 @@ export default function HomeScreen() {
             <Button icon="speaker.wave.2.fill" label={t(lang, "listen")} busy={speaking} onPress={listen} style={{ flex: 1 }} />
           </View>
 
+          {toReview.length ? (
+            <Card onPress={() => router.push("/bills")} style={{ marginTop: S.gap, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: C.line }}>
+              <Text style={{ fontSize: 26 }}>✍️</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={T.label}>{L(lang, `${toReview.length} பில் தொகைகளைச் சரிபாருங்கள்`, `Check ${toReview.length} bill amounts`)}</Text>
+                <Text style={T.small}>{L(lang, "வழக்கமான விலையை வைத்துள்ளோம். உண்மையான தொகையைப் போடுங்கள்.", "We used typical prices. Put in your real amounts.")}</Text>
+              </View>
+            </Card>
+          ) : null}
+
           {traps.length ? (
             <>
-              <SectionHeader title={t(lang, "traps")} />
+              <SectionHeader title={t(lang, "traps")} right={<Text onPress={() => router.push("/alerts")} style={[T.small, { color: C.text }]}>{L(lang, "எல்லாம் ›", "See all ›")}</Text>} />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.page }} contentContainerStyle={{ paddingHorizontal: S.page, gap: S.gap }}>
                 {traps.map((tr) => (
                   <TrapCard key={tr.id} trap={tr} lang={lang} width={270} />

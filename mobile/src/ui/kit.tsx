@@ -7,6 +7,7 @@ import { ActivityIndicator, Platform, Pressable, Text, View, type PressableProps
 import type { Category } from "@/lib/types";
 
 import { C, R, T } from "./theme";
+import { sym } from "./icons";
 
 export const tap = () => Haptics.selectionAsync().catch(() => {});
 
@@ -84,7 +85,7 @@ export function Button({
       {busy ? (
         <ActivityIndicator color={kind === "primary" ? C.muted : C.text} />
       ) : icon ? (
-        <SymbolView name={icon} tintColor={off && kind === "primary" ? C.muted : fg} size={20} weight="semibold" fallback={null} />
+        <SymbolView name={sym(icon as string)} tintColor={off && kind === "primary" ? C.muted : fg} size={20} weight="semibold" fallback={null} />
       ) : null}
       <Text style={{ fontSize: 17, fontWeight: "600", color: off && kind === "primary" ? C.muted : fg }}>{label}</Text>
     </Pressable>
@@ -168,3 +169,102 @@ export const inputStyle = {
   fontSize: 19,
   color: C.text,
 } as const;
+
+/** Pick the Tamil or English string. */
+export const L = (lang: "ta" | "en", ta: string, en: string) => (lang === "ta" ? ta : en);
+
+/**
+ * The Kaval mark: a 4×4 slice of the 500 grid with the last dot "over the line" in yellow.
+ * Code-native, no image asset, so it stays sharp at any size.
+ */
+export function Mark({ size = 56 }: { size?: number }) {
+  const dot = size / 6;
+  const gap = (size - dot * 4) / 3;
+  return (
+    <View style={{ width: size, height: size, flexDirection: "row", flexWrap: "wrap", gap }}>
+      {Array.from({ length: 16 }, (_, i) => (
+        <View
+          key={i}
+          style={{
+            width: dot,
+            height: dot,
+            borderRadius: dot,
+            backgroundColor: i === 15 ? C.yellow : i < 11 ? C.text : "transparent",
+            borderWidth: i >= 11 && i < 15 ? 1.5 : 0,
+            borderColor: C.text,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** iOS-style segmented control. */
+export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <View style={{ flexDirection: "row", backgroundColor: C.card, borderRadius: R.chip, padding: 4 }}>
+      {options.map((o) => (
+        <Pressable
+          key={o.value}
+          onPress={() => {
+            tap();
+            onChange(o.value);
+          }}
+          style={{ flex: 1, minHeight: 44, borderRadius: R.chip, alignItems: "center", justifyContent: "center", backgroundColor: value === o.value ? C.card2 : "transparent" }}>
+          <Text style={{ fontSize: 16, fontWeight: "600", color: value === o.value ? C.text : C.muted }}>{o.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Settings-style row: icon, title + subtitle, value or chevron. */
+export function Row({ icon, title, subtitle, value, onPress, danger }: { icon?: SymbolViewProps["name"]; title: string; subtitle?: string; value?: string; onPress?: () => void; danger?: boolean }) {
+  const body = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingVertical: 10 }}>
+      {icon ? (
+        <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" }}>
+          <SymbolView name={sym(icon as string)} tintColor={danger ? C.late : C.text} size={18} fallback={null} />
+        </View>
+      ) : null}
+      <View style={{ flex: 1 }}>
+        <Text style={[T.label, danger && { color: C.late }]}>{title}</Text>
+        {subtitle ? <Text style={T.small}>{subtitle}</Text> : null}
+      </View>
+      {value ? <Text style={[T.small, { color: C.text }]}>{value}</Text> : null}
+      {onPress ? <SymbolView name={sym("chevron.right")} tintColor={C.faint} size={14} fallback={<Text style={{ color: C.faint, fontSize: 18 }}>›</Text>} /> : null}
+    </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => pressed && { opacity: 0.7 }}>
+      {body}
+    </Pressable>
+  );
+}
+
+/** Round icon button for screen headers. */
+export function IconButton({ icon, label, onPress, badge }: { icon: SymbolViewProps["name"]; label: string; onPress: () => void; badge?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 46, backgroundColor: C.card, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+      <SymbolView name={sym(icon as string)} tintColor={C.text} size={20} fallback={<Text style={{ color: C.text, fontSize: 13, fontWeight: "700" }}>{label.slice(0, 2)}</Text>} />
+      {badge ? <View style={{ position: "absolute", top: 9, right: 10, width: 9, height: 9, borderRadius: 9, backgroundColor: C.yellow }} /> : null}
+    </Pressable>
+  );
+}
+
+export function Divider() {
+  return <View style={{ height: 1, backgroundColor: C.line, marginLeft: 52 }} />;
+}

@@ -47,6 +47,17 @@ export default function BillScreen() {
         </View>
       </View>
 
+      {bill.needsReview ? (
+        <Card onPress={() => router.push({ pathname: "/add", params: { id: bill.id } })} style={{ borderWidth: 1, borderColor: C.soon, gap: 4 }}>
+          <Text style={T.label}>{lang === "ta" ? "இந்தத் தொகை வழக்கமான விலை" : "This is a typical price"}</Text>
+          <Text style={T.small}>{lang === "ta" ? "உங்கள் உண்மையான தொகையைப் போட, இங்கே தொடுங்கள்." : "Tap to put in your real amount."}</Text>
+        </Card>
+      ) : null}
+
+      {bill.subscription ? (
+        <Button kind="ghost" icon="xmark.circle" label={lang === "ta" ? "எப்படி ரத்து செய்வது" : "How to cancel"} onPress={() => router.push(`/cancel/${bill.id}`)} />
+      ) : null}
+
       {traps.map((tr) => (
         <TrapCard key={tr.id} trap={tr} lang={lang} />
       ))}

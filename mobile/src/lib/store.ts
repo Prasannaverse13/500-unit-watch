@@ -12,7 +12,28 @@ import type { Bill, Home, Lang } from "./types";
 
 const KEY = "kaval:v1";
 
-const EMPTY: Home = { bills: [], meter: null, appliances: [], whatsapp: "", lang: "ta", notified: {} };
+export const DEFAULT_PREFS: Home["prefs"] = {
+  reminderHour: 9,
+  daysBefore: 1,
+  kinds: { cliff: true, late_fee: true, unused: true, renewal: true, trial: true, price_hike: true, duplicate: false },
+  autoWhatsapp: false,
+};
+
+const EMPTY: Home = {
+  onboarded: false,
+  profile: { name: "", mode: "both" },
+  members: [],
+  trapState: {},
+  wins: [],
+  prefs: DEFAULT_PREFS,
+  chat: [],
+  bills: [],
+  meter: null,
+  appliances: [],
+  whatsapp: "",
+  lang: "ta",
+  notified: {},
+};
 
 function load(): Home {
   try {
@@ -96,6 +117,14 @@ export function sampleHome(lang: Lang): Home {
     ...b,
   });
   return {
+    ...state,
+    onboarded: true,
+    profile: state.profile.name ? state.profile : { name: "Kamala", mode: "both" },
+    trapState: {},
+    wins: [
+      { id: "w1", date: addDays(t, -12), amount: 299, title: { ta: "ZEE5 சந்தா ரத்து", en: "Cancelled ZEE5" } },
+      { id: "w2", date: addDays(t, -5), amount: 500, title: { ta: "கிரெடிட் கார்டு தாமதக் கட்டணம் தவிர்ப்பு", en: "Avoided a card late fee" } },
+    ],
     lang,
     whatsapp: state.whatsapp,
     notified: {},
@@ -121,4 +150,33 @@ export function sampleHome(lang: Lang): Home {
       bill({ name: "LIC Premium", category: "insurance", subscription: false, amount: 12650, cycle: "yearly", nextDue: addDays(t, 27), autoRenew: false }),
     ],
   };
+}
+
+/** Mark a trap handled (counts toward savings) or snooze it for a few days. */
+export function resolveTrap(id: string, saving: number, title: { ta: string; en: string }) {
+  setHome((h) => ({
+    ...h,
+    trapState: { ...h.trapState, [id]: { status: "done", at: today() } },
+    wins: saving > 0 ? [...h.wins, { id: `${id}:${today()}`, date: today(), amount: Math.round(saving), title }] : h.wins,
+  }));
+}
+
+export function snoozeTrap(id: string, days = 3) {
+  setHome((h) => ({ ...h, trapState: { ...h.trapState, [id]: { status: "snoozed", at: today(), until: addDays(today(), days) } } }));
+}
+
+export function reopenTrap(id: string) {
+  setHome((h) => {
+    const { [id]: _drop, ...rest } = h.trapState;
+    return { ...h, trapState: rest };
+  });
+}
+
+/** Cancelling a subscription: remove it and log the yearly saving as a win. */
+export function cancelSubscription(id: string, yearly: number, name: string) {
+  setHome((h) => ({
+    ...h,
+    bills: h.bills.filter((b) => b.id !== id),
+    wins: [...h.wins, { id: `cancel:${id}`, date: today(), amount: Math.round(yearly), title: { ta: `${name} ரத்து`, en: `Cancelled ${name}` } }],
+  }));
 }

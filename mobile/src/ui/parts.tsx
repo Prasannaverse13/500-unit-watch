@@ -50,6 +50,9 @@ export function BillRow({ bill, lang }: { bill: Bill; lang: Lang }) {
           <Text style={T.small} numberOfLines={1}>
             {shortDate(bill.nextDue, lang)} · {relDays(days, lang)}
           </Text>
+          {bill.needsReview ? (
+            <Text style={{ fontSize: 12, fontWeight: "700", color: C.soon, marginLeft: 4 }}>{lang === "ta" ? "சரிபார்" : "CHECK"}</Text>
+          ) : null}
         </View>
       </View>
       <View style={{ alignItems: "flex-end" }}>

@@ -88,6 +88,11 @@ export const api = {
     );
   },
 
+  ask(question: string, context: { cycle?: Cycle | null; bills?: Bill[]; lang: Lang; history?: { role: string; text: string }[] }) {
+    const bills = context.bills?.map(({ name, category, amount, cycle, nextDue, subscription }) => ({ name, category, amount, cycle, nextDue, subscription }));
+    return call<{ answer: string; lang: "ta-IN" | "en-IN" }>("/api/ask", json({ question, cycle: context.cycle, bills, lang: context.lang, history: context.history }));
+  },
+
   speak(text: string, lang: Lang) {
     return call<{ audio: string; mime: string }>("/api/speak", json({ text, lang: lang === "ta" ? "ta-IN" : "en-IN" }));
   },
