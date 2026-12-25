@@ -69,7 +69,7 @@ export const api = {
     fd.append("audio", fileField(uri, `voice${uri.slice(uri.lastIndexOf("."))}`, audioType(uri)));
     fd.append("kind", kind);
     if (context?.cycle) fd.append("cycle", JSON.stringify(context.cycle));
-    if (context?.bills) fd.append("bills", JSON.stringify(context.bills.map(({ name, category, amount, cycle, nextDue, subscription }) => ({ name, category, amount, cycle, nextDue, subscription }))));
+    if (context?.bills) fd.append("bills", JSON.stringify(context.bills.map(({ name, category, amount, cycle, nextDue, subscription, lastUsed, trial, lateFee }) => ({ name, category, amount, cycle, nextDue, subscription, lastUsed, trial, lateFee }))));
     if (context?.lang) fd.append("lang", context.lang);
     return call<{ transcript: string; reading?: number | null; answer?: string; lang?: string; bill?: ExtractedBill }>("/api/listen", {
       method: "POST",
@@ -89,7 +89,7 @@ export const api = {
   },
 
   ask(question: string, context: { cycle?: Cycle | null; bills?: Bill[]; lang: Lang; history?: { role: string; text: string }[] }) {
-    const bills = context.bills?.map(({ name, category, amount, cycle, nextDue, subscription }) => ({ name, category, amount, cycle, nextDue, subscription }));
+    const bills = context.bills?.map(({ name, category, amount, cycle, nextDue, subscription, lastUsed, trial, lateFee }) => ({ name, category, amount, cycle, nextDue, subscription, lastUsed, trial, lateFee }));
     return call<{ answer: string; lang: "ta-IN" | "en-IN" }>("/api/ask", json({ question, cycle: context.cycle, bills, lang: context.lang, history: context.history }));
   },
 
