@@ -21,10 +21,10 @@ export default function Privacy() {
 
       <h2 style={h2}>What we collect</h2>
       <ul>
-        <li>Bills and subscriptions you add (name, amount, due date), your meter readings and settings. These stay on your phone.</li>
+        <li>Bills and subscriptions you add (name, amount, due date), your meter readings and settings. These stay on your phone unless you turn on <b>Connect WhatsApp</b> (see below).</li>
         <li>Photos, voice recordings and questions you send to be read or answered. They are processed and not stored by us.</li>
         <li>Family members&apos; names and WhatsApp numbers you add, kept on your phone and used only to send the alerts you ask for.</li>
-        <li>Messages you send to the Kaval WhatsApp number (text or photos), used only to reply to you.</li>
+        <li>Messages you send to the Kaval WhatsApp number (text or photos), used to reply to you and, if your number joined a household, to add the bill to that household&apos;s app.</li>
       </ul>
 
       <h2 style={h2}>How it is processed</h2>
@@ -36,14 +36,15 @@ export default function Privacy() {
 
       <h2 style={h2}>What we keep</h2>
       <p>
-        Kaval has no user accounts and no database of your bills: your data lives in the app on your device. Our server keeps only short
-        technical logs (for example, that a request happened) for troubleshooting.
+        Kaval has no user accounts. By default your data lives only in the app on your device. If you tap <b>Connect WhatsApp</b> in the
+        app, our server keeps a copy of your bills, meter readings, family names and numbers, and the WhatsApp numbers that joined, so it can
+        send alerts while the app is closed and pass bills sent on WhatsApp back to the app. Bills read from WhatsApp photos wait on the
+        server until your app picks them up. Our server also keeps short technical logs for troubleshooting.
       </p>
 
       <h2 id="delete" style={h2}>Deleting your data</h2>
       <p>
-        In the app, go to <b>Me → Reset the app</b> to erase everything on your phone, or uninstall the app. To stop WhatsApp alerts, remove the
-        person under <b>Me → Family</b>, or block the Kaval number in WhatsApp. To ask us to remove anything else, open an issue at{" "}
+        In the app, <b>Me → Family → Disconnect</b> deletes everything our server holds for your household. <b>Me → Reset the app</b> erases everything on your phone and disconnects too. To stop WhatsApp alerts, disconnect, or block the Kaval number in WhatsApp. To ask us to remove anything else, open an issue at{" "}
         <a style={{ color: "#FFF313" }} href="https://github.com/Prasannaverse13/500-unit-watch/issues">
           github.com/Prasannaverse13/500-unit-watch
         </a>{" "}

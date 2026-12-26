@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { TwilioConfigError, sendTwilio } from "@/lib/twilio";
+import { TwilioConfigError, sendTwilio, sign } from "@/lib/twilio";
 
 /**
  * One way to send WhatsApp, two providers:
@@ -34,11 +34,22 @@ const META_HINTS: Record<number, string> = {
   190: " The Meta access token has expired: make a new one in the Meta app and update WHATSAPP_TOKEN.",
 };
 
-async function sendMeta(to: string, msg: { body?: string; mediaUrl?: string }) {
+type Msg = { body?: string; mediaUrl?: string; template?: { name: string; lang: string; params: string[] } };
+
+async function sendMeta(to: string, msg: Msg) {
   const { token, phoneId } = meta()!;
-  const payload = msg.mediaUrl
-    ? { type: "audio", audio: { link: msg.mediaUrl } }
-    : { type: "text", text: { body: (msg.body ?? "").slice(0, 4096), preview_url: false } };
+  const payload = msg.template
+    ? {
+        type: "template",
+        template: {
+          name: msg.template.name,
+          language: { code: msg.template.lang },
+          components: msg.template.params.length ? [{ type: "body", parameters: msg.template.params.map((text) => ({ type: "text", text })) }] : [],
+        },
+      }
+    : msg.mediaUrl
+      ? { type: "audio", audio: { link: msg.mediaUrl } }
+      : { type: "text", text: { body: (msg.body ?? "").slice(0, 4096), preview_url: false } };
   const res = await fetch(`${GRAPH()}/${phoneId}/messages`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -49,15 +60,17 @@ async function sendMeta(to: string, msg: { body?: string; mediaUrl?: string }) {
     const code = json.error?.code ?? 0;
     throw Object.assign(new Error(`${json.error?.message ?? `WhatsApp send failed (${res.status})`}${META_HINTS[code] ?? ""}`), {
       statusCode: code === 190 || res.status === 401 ? 503 : 502,
+      metaCode: code,
     });
   }
   return json.messages?.[0]?.id ?? "";
 }
 
-export async function sendWhatsApp(to: string, msg: { body?: string; mediaUrl?: string }) {
+export async function sendWhatsApp(to: string, msg: Msg) {
   const p = provider();
   if (p === "meta") return sendMeta(to, msg);
   if (p === "twilio") {
+    if (msg.template) throw new Error("Templates are only sent through Meta.");
     try {
       return await sendTwilio(to, msg);
     } catch (e) {
@@ -68,6 +81,28 @@ export async function sendWhatsApp(to: string, msg: { body?: string; mediaUrl?: 
     }
   }
   throw new WhatsAppConfigError();
+}
+
+/** WhatsApp's "last 24 hours" rule: the person hasn't messaged the Kaval number recently. */
+export const outsideWindow = (e: unknown) => (e as { metaCode?: number }).metaCode === 131047;
+
+/**
+ * For alerts sent when nobody has messaged in 24 hours: an approved template
+ * (WHATSAPP_ALERT_TEMPLATE, one body variable {{1}}) carries the alert instead.
+ * Template variables can't contain line breaks, so the text is joined with " · ".
+ */
+export async function sendAlertTemplate(to: string, text: string, lang: "ta" | "en") {
+  const name = process.env.WHATSAPP_ALERT_TEMPLATE;
+  if (!name || provider() !== "meta") return false;
+  const flat = text.replace(/\s*\n+\s*/g, " · ").replace(/ {4,}/g, " ").slice(0, 1000);
+  await sendMeta(to, { template: { name, lang: process.env.WHATSAPP_ALERT_TEMPLATE_LANG || (lang === "ta" ? "ta" : "en"), params: [flat] } });
+  return true;
+}
+
+/** A signed link to a Bulbul voice note (see /api/voice), which WhatsApp fetches as audio. */
+export function voiceLink(base: string, text: string, lang: "ta-IN" | "en-IN") {
+  const t = text.slice(0, 1500);
+  return `${base}/api/voice?l=${lang}&t=${encodeURIComponent(t)}&s=${sign(`${lang}|${t}`)}`;
 }
 
 /** Download a photo someone sent to the Kaval number on WhatsApp (Meta webhook gives a media id). */

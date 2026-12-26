@@ -1,6 +1,6 @@
 import { errorResponse } from "@/lib/sarvam";
-import { publicBase, sign } from "@/lib/twilio";
-import { WhatsAppConfigError, sendWhatsApp } from "@/lib/whatsapp";
+import { publicBase } from "@/lib/twilio";
+import { WhatsAppConfigError, sendWhatsApp, voiceLink } from "@/lib/whatsapp";
 
 // Send the Kaval alert to a WhatsApp number: the text first, then (when the
 // server has a public https address Twilio can reach) a Bulbul voice note.
@@ -19,10 +19,7 @@ export async function POST(req: Request) {
     let sentVoice = false;
     const base = publicBase(req);
     if (voice?.text && base) {
-      const lang = voice.lang === "en-IN" ? "en-IN" : "ta-IN";
-      const t = voice.text.slice(0, 1500);
-      const url = `${base}/api/voice?l=${lang}&t=${encodeURIComponent(t)}&s=${sign(`${lang}|${t}`)}`;
-      await sendWhatsApp(num, { mediaUrl: url });
+      await sendWhatsApp(num, { mediaUrl: voiceLink(base, voice.text, voice.lang === "en-IN" ? "en-IN" : "ta-IN") });
       sentVoice = true;
     }
     return Response.json({ sid, voice: sentVoice });
