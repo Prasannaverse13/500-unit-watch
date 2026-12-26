@@ -1,5 +1,6 @@
 import { errorResponse } from "@/lib/sarvam";
-import { TwilioConfigError, publicBase, sendWhatsApp, sign } from "@/lib/twilio";
+import { publicBase, sign } from "@/lib/twilio";
+import { WhatsAppConfigError, sendWhatsApp } from "@/lib/whatsapp";
 
 // Send the Kaval alert to a WhatsApp number: the text first, then (when the
 // server has a public https address Twilio can reach) a Bulbul voice note.
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
     }
     return Response.json({ sid, voice: sentVoice });
   } catch (e) {
-    if (e instanceof TwilioConfigError) return Response.json({ error: e.message, code: "no_whatsapp" }, { status: 503 });
+    if (e instanceof WhatsAppConfigError) return Response.json({ error: e.message, code: "no_whatsapp" }, { status: 503 });
     return errorResponse(e);
   }
 }

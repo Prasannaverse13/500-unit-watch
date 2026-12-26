@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * WhatsApp through Twilio's Messaging API (sandbox for the hackathon).
+ * Used when Meta's WhatsApp API isn't configured (see whatsapp.ts).
  * Env: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM (default: the sandbox number).
  * Sandbox rule: free-form messages only reach people who messaged the sandbox in the last 24 hours.
  */
@@ -25,7 +26,7 @@ export const basicAuth = () => {
   return `Basic ${Buffer.from(`${sid}:${token}`).toString("base64")}`;
 };
 
-export async function sendWhatsApp(to: string, msg: { body?: string; mediaUrl?: string }) {
+export async function sendTwilio(to: string, msg: { body?: string; mediaUrl?: string }) {
   const { sid, from } = creds();
   const form = new URLSearchParams({ To: to.startsWith("whatsapp:") ? to : `whatsapp:${to}`, From: from });
   if (msg.body) form.set("Body", msg.body.slice(0, 1600));

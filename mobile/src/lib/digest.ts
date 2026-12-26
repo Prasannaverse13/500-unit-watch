@@ -17,6 +17,13 @@ export function digestText(traps: Trap[], lang: Lang) {
   return [head, "", ...lines].join("\n");
 }
 
+/** One alert, ready to forward on WhatsApp. */
+export function trapText(t: Trap, lang: Lang) {
+  const head = lang === "ta" ? "காவல் எச்சரிக்கை 🛡️" : "Kaval alert 🛡️";
+  const keep = t.saving > 0 ? (lang === "ta" ? `\n${rs(t.saving)} மிச்சப்படுத்தலாம்.` : `\nYou can keep ${rs(t.saving)}.`) : "";
+  return `${head}\n${t.title[lang]} (${relDays(t.days, lang)})\n${t.action[lang]}${keep}`;
+}
+
 /** Spoken version for Bulbul: no emoji, no numbering, at most 3 traps, under 500 characters. */
 export function digestSpeech(traps: Trap[], lang: Lang) {
   const top = traps.slice(0, 3);

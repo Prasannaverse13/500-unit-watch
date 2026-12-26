@@ -3,10 +3,12 @@ import { useMemo, useState } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 
 import { say } from "@/lib/api";
+import { trapText } from "@/lib/digest";
+import { openWhatsApp } from "@/lib/share";
 import { relDays, shortDate } from "@/lib/dates";
 import { resolveTrap, snoozeTrap, useHome } from "@/lib/store";
 import { activeTraps, savedTotal, totalAtRisk, type Trap, type TrapKind } from "@/lib/traps";
-import type { Lang } from "@/lib/types";
+import type { Lang, Member } from "@/lib/types";
 import { Button, Card, Chip, Dot, Eyebrow, L, Segmented, dayColor, rupees, useTopPad, StatusFade, TAB_BAR_SPACE } from "@/ui/kit";
 import { C, S, T } from "@/ui/theme";
 
@@ -77,7 +79,7 @@ export default function AlertsScreen() {
             )}
 
             {shown.map((tr) => (
-              <AlertCard key={tr.id} trap={tr} lang={lang} />
+              <AlertCard key={tr.id} trap={tr} lang={lang} to={home.members[0]} />
             ))}
           </>
         ) : (
@@ -105,7 +107,7 @@ export default function AlertsScreen() {
   );
 }
 
-function AlertCard({ trap, lang }: { trap: Trap; lang: Lang }) {
+function AlertCard({ trap, lang, to }: { trap: Trap; lang: Lang; to?: Member }) {
   const [busy, setBusy] = useState(false);
   const cancellable = (trap.kind === "unused" || trap.kind === "trial" || trap.kind === "renewal") && trap.billId;
   const open = () => (trap.kind === "cliff" ? router.push("/meter") : trap.billId ? router.push(`/bill/${trap.billId}`) : undefined);
@@ -140,6 +142,13 @@ function AlertCard({ trap, lang }: { trap: Trap; lang: Lang }) {
             await say(`${trap.title[lang]}. ${trap.action[lang]}`.replace(/₹([\d,]+)/g, lang === "ta" ? "$1 ரூபாய்" : "$1 rupees"), lang).catch((e) => Alert.alert("", (e as Error).message));
             setBusy(false);
           }}
+          style={{ width: 54, minHeight: 46, paddingHorizontal: 0 }}
+        />
+        <Button
+          icon="message.fill"
+          label=""
+          accessibilityLabel={L(lang, "வாட்ஸ்அப்பில் அனுப்பு", "Send on WhatsApp")}
+          onPress={() => openWhatsApp(trapText(trap, to?.lang ?? lang), to?.whatsapp)}
           style={{ width: 54, minHeight: 46, paddingHorizontal: 0 }}
         />
       </View>

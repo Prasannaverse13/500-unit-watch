@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { today } from "@/lib/dates";
 import { digestSpeech, digestText } from "@/lib/digest";
+import { openWhatsApp } from "@/lib/share";
 import { newId, setHome, useHome } from "@/lib/store";
 import { activeTraps } from "@/lib/traps";
 import type { Lang, Member } from "@/lib/types";
@@ -62,8 +63,15 @@ export default function FamilyScreen() {
                 </Text>
               </View>
             </View>
+            <Button
+              kind="primary"
+              icon="message.fill"
+              label={L(lang, "வாட்ஸ்அப்பில் அனுப்பு", "Send on WhatsApp")}
+              onPress={() => openWhatsApp(digestText(traps, m.lang), m.whatsapp)}
+              style={{ minHeight: 50 }}
+            />
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <Button icon="paperplane.fill" label={L(lang, "சோதனை அனுப்பு", "Send test")} busy={sending === m.id} onPress={() => test(m)} style={{ flex: 1, minHeight: 46 }} />
+              <Button icon="paperplane.fill" label={L(lang, "தானாக அனுப்பு", "Auto-send test")} busy={sending === m.id} onPress={() => test(m)} style={{ flex: 1, minHeight: 46 }} />
               <Button
                 kind="ghost"
                 label={L(lang, "நீக்கு", "Remove")}
@@ -91,12 +99,19 @@ export default function FamilyScreen() {
         </Card>
 
         <Card style={{ gap: 6 }}>
-          <Eyebrow>{L(lang, "முதல் முறை மட்டும்", "One-time setup")}</Eyebrow>
+          <Eyebrow>{L(lang, "இரண்டு வழிகள்", "Two ways to send")}</Eyebrow>
           <Text style={T.small}>
             {L(
               lang,
-              "ஒவ்வொருவரும் தங்கள் போனிலிருந்து +1 415 523 8886 எண்ணுக்கு Twilio காட்டும் “join <குறியீடு>” செய்தியை அனுப்ப வேண்டும். பிறகு 24 மணி நேரத்துக்குள் எச்சரிக்கைகள் போகும் (சோதனை சேவையின் விதி).",
-              "Each person sends the “join <code>” message shown in Twilio to +1 415 523 8886 from their phone. Alerts then reach them within 24 hours of their last message (a sandbox rule).",
+              "“வாட்ஸ்அப்பில் அனுப்பு” செய்தியைத் தயார் செய்து வாட்ஸ்அப்பைத் திறக்கும். நீங்கள் அனுப்பு என்று தட்டினால் போதும்.",
+              "“Send on WhatsApp” opens WhatsApp with the message typed in. You just tap send.",
+            )}
+          </Text>
+          <Text style={T.small}>
+            {L(
+              lang,
+              "“தானாக அனுப்பு” காவல் எண்ணிலிருந்து குரல் பதிவுடன் தானே அனுப்பும். அதற்கு, அவர் முதலில் காவல் எண்ணுக்கு “hi” அனுப்ப வேண்டும்.",
+              "“Auto-send” sends from the Kaval number by itself, with a voice note. For that, the person first sends “hi” to the Kaval number.",
             )}
           </Text>
         </Card>
