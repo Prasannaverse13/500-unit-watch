@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { Alert, ScrollView, Text, View } from "react-native";
 
 import { DEFAULT_PREFS, sampleHome, setHome, setLang, useHome } from "@/lib/store";
+import { disconnect } from "@/lib/sync";
 import { savedTotal } from "@/lib/traps";
 import { Card, Chip, Divider, Eyebrow, L, Mark, Row, rupees, useTopPad, StatusFade, TAB_BAR_SPACE } from "@/ui/kit";
 import { C, S, T } from "@/ui/theme";
@@ -65,7 +66,8 @@ export default function MeScreen() {
                   text: L(lang, "அழி", "Delete"),
                   style: "destructive",
                   onPress: () => {
-                    setHome((h) => ({ ...h, onboarded: false, bills: [], meter: null, members: [], trapState: {}, wins: [], chat: [], notified: {}, prefs: DEFAULT_PREFS, profile: { name: "", mode: "both" }, whatsapp: "" }));
+                    disconnect().catch(() => {});
+                    setHome((h) => ({ ...h, onboarded: false, bills: [], meter: null, members: [], trapState: {}, wins: [], chat: [], notified: {}, prefs: DEFAULT_PREFS, profile: { name: "", mode: "both" }, whatsapp: "", sync: undefined }));
                     router.replace("/onboarding");
                   },
                 },

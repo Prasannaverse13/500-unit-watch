@@ -43,7 +43,7 @@ export type Bill = {
   history: BillPayment[];
   /** paid for the current cycle */
   paid: boolean;
-  source: "photo" | "voice" | "typed" | "sample" | "onboarding";
+  source: "photo" | "voice" | "typed" | "sample" | "onboarding" | "whatsapp";
   /** added from the onboarding picker with a typical price: ask the family to check it */
   needsReview?: boolean;
 };
@@ -66,6 +66,21 @@ export type Prefs = {
   autoWhatsapp: boolean;
 };
 
+/** "Connect WhatsApp": this phone's key on the Kaval server, and who has joined. */
+export type SyncState = {
+  id: string;
+  secret: string;
+  /** the code a WhatsApp number sends ("KAVAL ABC234") to join */
+  code?: string;
+  /** the Kaval WhatsApp number, digits only */
+  kaval?: string;
+  /** joined WhatsApp numbers, digits only */
+  phones: string[];
+  /** WhatsApp photos already saved here, so the server can drop them */
+  seen: string[];
+  last?: string;
+};
+
 export type Home = {
   onboarded: boolean;
   profile: { name: string; mode: "self" | "parents" | "both" };
@@ -82,4 +97,6 @@ export type Home = {
   lang: Lang;
   /** trap ids already sent to WhatsApp, with the date sent, so we never spam */
   notified: Record<string, string>;
+  /** set once the family taps "Connect WhatsApp" */
+  sync?: SyncState;
 };

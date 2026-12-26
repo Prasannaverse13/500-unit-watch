@@ -1,15 +1,18 @@
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo } from "react";
-import { Platform } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 
 import { api } from "@/lib/api";
 import { today } from "@/lib/dates";
 import { digestSpeech, digestText } from "@/lib/digest";
 import { scheduleReminders } from "@/lib/reminders";
-import { sampleHome, setHome, useHome } from "@/lib/store";
+import { getHome, sampleHome, setHome, useHome } from "@/lib/store";
+import { syncNow } from "@/lib/sync";
 import { activeTraps } from "@/lib/traps";
 import { C } from "@/ui/theme";
+
+const getHomeLang = () => getHome().lang;
 
 const theme = {
   ...DarkTheme,
@@ -33,10 +36,32 @@ export default function RootLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  // Auto WhatsApp (opt-in in Reminders): when an urgent trap appears that the
-  // family hasn't been told about, send it once to every family member.
+  // Connected to WhatsApp: sync a moment after any change, and whenever the app
+  // comes back to the front, so bill photos sent on WhatsApp show up here.
+  const connected = !!home.sync;
   useEffect(() => {
-    if (!home.onboarded || !home.prefs.autoWhatsapp || !home.members.length) return;
+    if (!connected) return;
+    const run = () =>
+      syncNow()
+        .then((n) => {
+          if (n > 0) {
+            const ta = getHomeLang() === "ta";
+            Alert.alert(ta ? "வாட்ஸ்அப்பிலிருந்து" : "From WhatsApp", ta ? `${n} புதிய பில் சேர்க்கப்பட்டது.` : `${n} new bill${n > 1 ? "s" : ""} added from WhatsApp.`);
+          }
+        })
+        .catch(() => {});
+    const t = setTimeout(run, 1500);
+    const sub = AppState.addEventListener("change", (s) => s === "active" && run());
+    return () => {
+      clearTimeout(t);
+      sub.remove();
+    };
+  }, [connected, home.bills, home.meter, home.members, home.prefs, home.trapState, home.lang]);
+
+  // Auto WhatsApp from the phone (opt-in in Reminders), only when not connected:
+  // once connected, the server sends alerts, even with the app closed.
+  useEffect(() => {
+    if (connected || !home.onboarded || !home.prefs.autoWhatsapp || !home.members.length) return;
     const fresh = traps.filter((x) => x.severity === "high" && !home.notified[x.id]);
     if (!fresh.length) return;
     const stamp = today();

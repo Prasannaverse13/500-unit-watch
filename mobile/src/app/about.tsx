@@ -31,15 +31,15 @@ export default function AboutScreen() {
         <Text style={T.body}>
           {L(
             lang,
-            "கணக்கு இல்லை. பில்கள், மீட்டர் அளவுகள், குடும்ப எண்கள் இந்த போனில் மட்டுமே சேமிக்கப்படுகின்றன.",
-            "No account. Bills, meter readings and family numbers are stored only on this phone.",
+            "கணக்கு இல்லை. பில்கள், மீட்டர் அளவுகள், குடும்ப எண்கள் இந்த போனில் சேமிக்கப்படுகின்றன. “வாட்ஸ்அப்பை இணை” இயக்கினால் மட்டும், எச்சரிக்கைகள் அனுப்ப ஒரு நகல் Kaval சர்வரில் வைக்கப்படும்; துண்டித்தால் அழியும்.",
+            "No account. Bills, meter readings and family numbers are stored on this phone. Only if you turn on “Connect WhatsApp” does the Kaval server keep a copy to send alerts; disconnecting deletes it.",
           )}
         </Text>
         <Text style={T.small}>
           {L(
             lang,
-            "நீங்கள் அனுப்பும் புகைப்படம், குரல் அல்லது கேள்வி மட்டும் Kaval சர்வர் வழியாக Sarvam AI-க்குப் படிக்கச் செல்லும். வாட்ஸ்அப் எச்சரிக்கை Twilio வழியாகப் போகும். சர்வர் அவற்றைச் சேமிப்பதில்லை.",
-            "Only a photo, voice note or question you choose to send goes through the Kaval server to Sarvam AI to be read. WhatsApp alerts go through Twilio. The server doesn't save them.",
+            "நீங்கள் அனுப்பும் புகைப்படம், குரல் அல்லது கேள்வி மட்டும் Kaval சர்வர் வழியாக Sarvam AI-க்குப் படிக்கச் செல்லும். வாட்ஸ்அப் செய்திகள் Meta வழியாகப் போகும். சர்வர் அவற்றைச் சேமிப்பதில்லை.",
+            "Only a photo, voice note or question you choose to send goes through the Kaval server to Sarvam AI to be read. WhatsApp messages go through Meta. The server doesn't save them.",
           )}
         </Text>
       </Card>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/lib/api";
@@ -7,6 +7,7 @@ import { today } from "@/lib/dates";
 import { digestSpeech, digestText } from "@/lib/digest";
 import { openWhatsApp } from "@/lib/share";
 import { newId, setHome, useHome } from "@/lib/store";
+import { connect, disconnect, joinLink, joinText, syncNow } from "@/lib/sync";
 import { activeTraps } from "@/lib/traps";
 import type { Lang, Member } from "@/lib/types";
 import { Button, Card, Chip, Eyebrow, L, inputStyle } from "@/ui/kit";
@@ -45,6 +46,45 @@ export default function FamilyScreen() {
     }
   };
 
+  const sync = home.sync;
+  const digitsOf = (p: string) => p.replace(/\D/g, "");
+  const joined = (m: Member) => !!sync?.phones.includes(digitsOf(m.whatsapp));
+  const fmtNum = (d: string) => (d.length === 11 && d.startsWith("1") ? `+1 ${d.slice(1, 4)} ${d.slice(4, 7)} ${d.slice(7)}` : `+${d}`);
+
+  const doConnect = async () => {
+    setSending("connect");
+    try {
+      const s = await connect();
+      if (s.code && s.kaval) await Linking.openURL(joinLink(s.kaval, s.code));
+    } catch (e) {
+      Alert.alert("", (e as Error).message);
+    } finally {
+      setSending(null);
+    }
+  };
+
+  const check = async () => {
+    setSending("check");
+    try {
+      const n = await syncNow();
+      if (n === 0) Alert.alert("", L(lang, "வாட்ஸ்அப்பிலிருந்து புதிய பில் இல்லை.", "No new bills from WhatsApp."));
+    } catch (e) {
+      Alert.alert("", (e as Error).message);
+    } finally {
+      setSending(null);
+    }
+  };
+
+  const invite = (m: Member) => {
+    if (!sync?.code || !sync.kaval) return;
+    const link = joinLink(sync.kaval, sync.code);
+    const text =
+      m.lang === "ta"
+        ? `காவல் பில் எச்சரிக்கைகளை வாட்ஸ்அப்பில் பெற, இந்த இணைப்பைத் தொட்டு “அனுப்பு” அழுத்துங்கள்:\n${link}`
+        : `To get Kaval bill alerts on WhatsApp, tap this link and press send:\n${link}`;
+    openWhatsApp(text, m.whatsapp);
+  };
+
   const rel = (r: Member["relation"]) => (r === "parent" ? L(lang, "பெற்றோர்", "Parent") : r === "self" ? L(lang, "நான்", "Me") : L(lang, "குடும்பம்", "Family"));
 
   return (
@@ -52,6 +92,58 @@ export default function FamilyScreen() {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 56, paddingHorizontal: S.page, paddingBottom: 40, gap: S.gap }} keyboardShouldPersistTaps="handled">
         <Text style={T.largeTitle}>{L(lang, "குடும்பம்", "Family")}</Text>
         <Text style={[T.body, { color: C.muted }]}>{L(lang, "இவர்களுக்கு வாட்ஸ்அப்பில் எச்சரிக்கையும் குரல் பதிவும் போகும்.", "These people get WhatsApp alerts with a voice note.")}</Text>
+
+        <Card style={{ gap: 12 }}>
+          <Eyebrow>{L(lang, "வாட்ஸ்அப் இணைப்பு", "WhatsApp connection")}</Eyebrow>
+          {!sync ? (
+            <>
+              <Text style={T.small}>
+                {L(
+                  lang,
+                  "இணைத்தால்: ஆப் மூடியிருந்தாலும் தினமும் காலை எச்சரிக்கை குரல் பதிவுடன் வாட்ஸ்அப்பில் வரும். காவல் எண்ணுக்கு அனுப்பும் பில் புகைப்படங்கள் இங்கே தானாகச் சேரும்.",
+                  "Once connected, alerts come on WhatsApp every morning with a voice note, even when the app is closed. Bill photos sent to the Kaval number appear here by themselves.",
+                )}
+              </Text>
+              <Text style={[T.small, { color: C.faint }]}>
+                {L(lang, "இதற்காக உங்கள் பில்களின் நகல் காவல் சர்வரில் வைக்கப்படும். துண்டித்தால் அழிக்கப்படும்.", "For this, a copy of your bills is kept on the Kaval server. Disconnecting deletes it.")}
+              </Text>
+              <Button kind="primary" icon="link" label={L(lang, "வாட்ஸ்அப்பை இணை", "Connect WhatsApp")} busy={sending === "connect"} onPress={doConnect} style={{ minHeight: 50 }} />
+            </>
+          ) : (
+            <>
+              <View style={{ gap: 4 }}>
+                <Text style={T.small}>{L(lang, "காவல் எண்", "Kaval number")}</Text>
+                <Text style={T.label}>{sync.kaval ? fmtNum(sync.kaval) : "…"}</Text>
+              </View>
+              <View style={{ gap: 4 }}>
+                <Text style={T.small}>{L(lang, "இணைய இந்தச் செய்தியை அனுப்புங்கள்", "To join, a phone sends")}</Text>
+                <Text style={[T.title, { letterSpacing: 1 }]}>{sync.code ? joinText(sync.code) : "…"}</Text>
+              </View>
+              <Text style={T.small}>
+                {sync.phones.length
+                  ? `${L(lang, "இணைந்தவர்கள்", "Joined")}: ${sync.phones.map((p) => members.find((m) => digitsOf(m.whatsapp) === p)?.name ?? fmtNum(p)).join(", ")}`
+                  : L(lang, "இன்னும் யாரும் இணையவில்லை.", "Nobody has joined yet.")}
+              </Text>
+              {sync.code && sync.kaval ? (
+                <Button kind="primary" icon="message.fill" label={L(lang, "இந்த போனிலிருந்து இணை", "Join from this phone")} onPress={() => Linking.openURL(joinLink(sync.kaval!, sync.code!))} style={{ minHeight: 50 }} />
+              ) : null}
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Button icon="arrow.down.circle" label={L(lang, "பில்களைப் பார்", "Check for bills")} busy={sending === "check"} onPress={check} style={{ flex: 1, minHeight: 46 }} />
+                <Button
+                  kind="ghost"
+                  label={L(lang, "துண்டி", "Disconnect")}
+                  onPress={() =>
+                    Alert.alert(L(lang, "துண்டிக்கவா?", "Disconnect WhatsApp?"), L(lang, "சர்வரில் உள்ள நகல் அழிக்கப்படும். தானியங்கி எச்சரிக்கைகள் நிற்கும்.", "The server copy is deleted and automatic alerts stop."), [
+                      { text: L(lang, "ரத்து", "Cancel"), style: "cancel" },
+                      { text: L(lang, "துண்டி", "Disconnect"), style: "destructive", onPress: () => disconnect().catch((e) => Alert.alert("", (e as Error).message)) },
+                    ])
+                  }
+                  style={{ minHeight: 46 }}
+                />
+              </View>
+            </>
+          )}
+        </Card>
 
         {members.map((m) => (
           <Card key={m.id} style={{ gap: 10 }}>
@@ -61,8 +153,16 @@ export default function FamilyScreen() {
                 <Text style={T.small}>
                   {m.whatsapp} · {rel(m.relation)} · {m.lang === "ta" ? "தமிழ்" : "English"}
                 </Text>
+                {sync ? (
+                  <Text style={[T.small, { color: joined(m) ? C.good : C.faint }]}>
+                    {joined(m) ? L(lang, "✓ காவல் எண்ணுடன் இணைந்துள்ளார்", "✓ Joined the Kaval number") : L(lang, "இன்னும் இணையவில்லை", "Not joined yet")}
+                  </Text>
+                ) : null}
               </View>
             </View>
+            {sync && !joined(m) && sync.code ? (
+              <Button icon="person.badge.plus" label={L(lang, "இணைய அழைப்பு அனுப்பு", "Send join invite")} onPress={() => invite(m)} style={{ minHeight: 46 }} />
+            ) : null}
             <Button
               kind="primary"
               icon="message.fill"
@@ -110,8 +210,8 @@ export default function FamilyScreen() {
           <Text style={T.small}>
             {L(
               lang,
-              "“தானாக அனுப்பு” காவல் எண்ணிலிருந்து குரல் பதிவுடன் தானே அனுப்பும். அதற்கு, அவர் முதலில் காவல் எண்ணுக்கு “hi” அனுப்ப வேண்டும்.",
-              "“Auto-send” sends from the Kaval number by itself, with a voice note. For that, the person first sends “hi” to the Kaval number.",
+              "“தானாக அனுப்பு” காவல் எண்ணிலிருந்து குரல் பதிவுடன் தானே அனுப்பும். அதற்கு, அவர் முதலில் காவல் எண்ணுடன் இணைய வேண்டும் (மேலே உள்ள அழைப்பு).",
+              "“Auto-send” sends from the Kaval number by itself, with a voice note. For that, the person first joins the Kaval number (the invite above).",
             )}
           </Text>
         </Card>

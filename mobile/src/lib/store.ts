@@ -5,9 +5,9 @@ import { addDays, today } from "./dates";
 import type { Bill, Home, Lang } from "./types";
 
 /**
- * Everything lives on the phone (expo-sqlite key-value store). No login, no
- * cloud copy of the family's bills. The only things that leave the phone
- * are the photo/voice being read and the WhatsApp alert text.
+ * Everything lives on the phone (expo-sqlite key-value store). No login.
+ * What leaves the phone: the photo/voice being read, the WhatsApp alert text,
+ * and, only after "Connect WhatsApp", a synced copy of the bills (see sync.ts).
  */
 
 const KEY = "kaval:v1";

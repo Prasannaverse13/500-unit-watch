@@ -2,7 +2,7 @@ import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 
 import type { Cycle } from "./forecast";
-import type { Bill, Lang } from "./types";
+import type { Bill, Home, Lang } from "./types";
 
 /**
  * The phone never holds the Sarvam or Twilio keys. Every AI call goes to our
@@ -51,7 +51,20 @@ export type ExtractedBill = Partial<Pick<Bill, "name" | "category" | "amount" | 
   meterReading?: number | null;
 };
 
+/** A bill or meter photo someone sent to the Kaval WhatsApp number. */
+export type InboxItem = { id: string; at: string; from: string; bill?: ExtractedBill; meterReading?: number };
+
+export type SyncSnapshot = Pick<Home, "bills" | "meter" | "members" | "prefs" | "trapState" | "lang"> & { name?: string };
+
 export const api = {
+  sync(id: string, secret: string, home: SyncSnapshot, ack: string[]) {
+    return call<{ code: string; kaval: string; phones: string[]; inbox: InboxItem[] }>("/api/sync", json({ id, secret, home, ack }));
+  },
+
+  unsync(id: string, secret: string) {
+    return call<{ ok: true }>("/api/sync", { ...json({ id, secret }), method: "DELETE" });
+  },
+
   readMeter(uri: string) {
     const fd = new FormData();
     fd.append("photo", fileField(uri, "meter.jpg", "image/jpeg"));

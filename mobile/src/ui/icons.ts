@@ -7,6 +7,7 @@ import type { SymbolViewProps } from "expo-symbols";
  */
 const MATERIAL: Record<string, string> = {
   "arrow.counterclockwise": "restart_alt",
+  "arrow.down.circle": "download",
   "arrow.up": "arrow_upward",
   "bell.badge.fill": "notifications_active",
   "bell.fill": "notifications",
@@ -26,12 +27,14 @@ const MATERIAL: Record<string, string> = {
   "house.fill": "home",
   "info.circle.fill": "info",
   keyboard: "keyboard",
+  link: "link",
   "lock.shield.fill": "shield_lock",
   "message.fill": "chat",
   "mic.fill": "mic",
   "paperplane.fill": "send",
   pencil: "edit",
   "person.2.fill": "group",
+  "person.badge.plus": "person_add",
   "person.fill": "person",
   "photo.on.rectangle": "photo_library",
   plus: "add",
