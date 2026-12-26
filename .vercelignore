@@ -1,1 +1,13 @@
-mobile
+# The phone app isn't part of the server, except the pure trap engine the
+# daily WhatsApp alerts share with it (src/lib/household.ts).
+mobile/*
+!mobile/src
+mobile/src/*
+!mobile/src/lib
+mobile/src/lib/*
+!mobile/src/lib/dates.ts
+!mobile/src/lib/digest.ts
+!mobile/src/lib/forecast.ts
+!mobile/src/lib/tariff.ts
+!mobile/src/lib/traps.ts
+!mobile/src/lib/types.ts
