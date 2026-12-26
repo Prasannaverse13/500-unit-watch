@@ -1,3 +1,4 @@
+import { L , pick } from "@/lib/tr";
 import { router } from "expo-router";
 import { Text, View } from "react-native";
 
@@ -11,6 +12,7 @@ import type { Bill, Lang } from "@/lib/types";
 import { Avatar, Card, Dot, dayColor, rupees } from "./kit";
 import { C, R, T } from "./theme";
 
+
 /** Horizontal "Up next"-style card (Subo pattern): status dot + time, title, the money. */
 export function TrapCard({ trap, lang, width }: { trap: Trap; lang: Lang; width?: number }) {
   const open = () => (trap.kind === "cliff" ? router.push("/meter") : trap.billId ? router.push(`/bill/${trap.billId}`) : undefined);
@@ -21,10 +23,10 @@ export function TrapCard({ trap, lang, width }: { trap: Trap; lang: Lang; width?
         <Text style={[T.small, { color: C.text }]}>{relDays(trap.days, lang)}</Text>
       </View>
       <Text style={[T.label, { marginTop: 12 }]} numberOfLines={3}>
-        {trap.title[lang]}
+        {pick(trap.title, lang)}
       </Text>
       <Text style={[T.small, { marginTop: 6 }]} numberOfLines={3}>
-        {trap.action[lang]}
+        {pick(trap.action, lang)}
       </Text>
       {trap.saving > 0 ? (
         <Text style={{ marginTop: 12, fontSize: 24, fontWeight: "500", color: C.yellow, fontVariant: ["tabular-nums"] }}>
@@ -48,7 +50,7 @@ export function BillRow({ bill, lang }: { bill: Bill; lang: Lang }) {
           </Text>
           {bill.needsReview ? (
             <View style={{ backgroundColor: "#3A2A10", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-              <Text style={{ fontSize: 11, fontWeight: "700", color: C.soon }}>{lang === "ta" ? "சரிபார்" : "CHECK"}</Text>
+              <Text style={{ fontSize: 11, fontWeight: "700", color: C.soon }}>{L(lang, "சரிபார்", "CHECK")}</Text>
             </View>
           ) : null}
         </View>
@@ -62,7 +64,7 @@ export function BillRow({ bill, lang }: { bill: Bill; lang: Lang }) {
       <View style={{ alignItems: "flex-end", flexShrink: 0 }}>
         <Text style={[T.label, { fontVariant: ["tabular-nums"] }]}>{rupees(bill.amount)}</Text>
         <Text style={T.small} numberOfLines={1}>
-          {CYCLE[bill.cycle][lang]}
+          {pick(CYCLE[bill.cycle], lang)}
           {bill.subscription && bill.autoRenew ? " ↻" : ""}
         </Text>
       </View>
@@ -137,4 +139,4 @@ export function CliffBar({ f, lang }: { f: Forecast; lang: Lang }) {
 }
 
 /** Category label helper for grouped lists. */
-export const catLabel = (c: Bill["category"], lang: Lang) => CATEGORY[c][lang];
+export const catLabel = (c: Bill["category"], lang: Lang) => pick(CATEGORY[c], lang);

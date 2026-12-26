@@ -10,7 +10,8 @@ import { newId, setHome, useHome } from "@/lib/store";
 import { connect, disconnect, joinLink, joinText, syncNow } from "@/lib/sync";
 import { activeTraps } from "@/lib/traps";
 import type { Lang, Member } from "@/lib/types";
-import { Button, Card, Chip, Eyebrow, L, inputStyle } from "@/ui/kit";
+import { Button, Card, Chip, Eyebrow, L, LangPicker, inputStyle } from "@/ui/kit";
+import { langInfo } from "@/lib/langs";
 import { C, S, T } from "@/ui/theme";
 
 /** Family: who gets the WhatsApp alerts, in which language. */
@@ -79,9 +80,7 @@ export default function FamilyScreen() {
     if (!sync?.code || !sync.kaval) return;
     const link = joinLink(sync.kaval, sync.code);
     const text =
-      m.lang === "ta"
-        ? `காவல் பில் எச்சரிக்கைகளை வாட்ஸ்அப்பில் பெற, இந்த இணைப்பைத் தொட்டு “அனுப்பு” அழுத்துங்கள்:\n${link}`
-        : `To get Kaval bill alerts on WhatsApp, tap this link and press send:\n${link}`;
+      L(m.lang, `காவல் பில் எச்சரிக்கைகளை வாட்ஸ்அப்பில் பெற, இந்த இணைப்பைத் தொட்டு “அனுப்பு” அழுத்துங்கள்:\n${link}`, `To get Kaval bill alerts on WhatsApp, tap this link and press send:\n${link}`);
     openWhatsApp(text, m.whatsapp);
   };
 
@@ -151,7 +150,7 @@ export default function FamilyScreen() {
               <View>
                 <Text style={T.label}>{m.name}</Text>
                 <Text style={T.small}>
-                  {m.whatsapp} · {rel(m.relation)} · {m.lang === "ta" ? "தமிழ்" : "English"}
+                  {m.whatsapp} · {rel(m.relation)} · {langInfo(m.lang).native}
                 </Text>
                 {sync ? (
                   <Text style={[T.small, { color: joined(m) ? C.good : C.faint }]}>
@@ -192,8 +191,7 @@ export default function FamilyScreen() {
             <Chip label={rel("self")} on={relation === "self"} onPress={() => setRelation("self")} />
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <Chip label="தமிழ்" on={mLang === "ta"} onPress={() => setMLang("ta")} />
-            <Chip label="English" on={mLang === "en"} onPress={() => setMLang("en")} />
+            <LangPicker value={mLang} onChange={setMLang} />
           </View>
           <Button kind="primary" icon="plus" label={L(lang, "சேர்", "Add")} onPress={add} />
         </Card>

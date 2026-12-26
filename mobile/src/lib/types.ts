@@ -1,6 +1,7 @@
 import type { Cycle } from "./forecast";
+import type { Lang } from "./langs";
 
-export type Lang = "ta" | "en";
+export type { Lang } from "./langs";
 
 export type Category =
   | "electricity"

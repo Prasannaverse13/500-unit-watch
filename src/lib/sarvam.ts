@@ -65,5 +65,3 @@ export function errorResponse(e: unknown) {
   return Response.json({ error: message, code: "sarvam_error" }, { status });
 }
 
-export const TAMIL_VOICE = "meenakshi_ta_narration"; // Bulbul v4-flash Tamil persona
-export const ENGLISH_VOICE = "ishita_en_customer";

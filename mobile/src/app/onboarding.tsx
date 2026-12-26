@@ -10,9 +10,10 @@ import { addDays, today } from "@/lib/dates";
 import { CATEGORY } from "@/lib/i18n";
 import { getHome, newId, sampleHome, setHome } from "@/lib/store";
 import type { Bill, Home, Lang } from "@/lib/types";
-import { Button, Card, Chip, Dot, Eyebrow, L, Mark, inputStyle, rupees, tap } from "@/ui/kit";
+import { Button, Card, Chip, Dot, Eyebrow, L, LangPicker, Mark, inputStyle, rupees, tap } from "@/ui/kit";
 import { C, R, S, T } from "@/ui/theme";
 import { sym } from "@/ui/icons";
+import { pick } from "@/lib/tr";
 
 /**
  * First launch. Sequence adapted from Subo's onboarding (Refero flow 8574):
@@ -126,20 +127,17 @@ export default function Onboarding() {
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: 20, paddingBottom: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {step === "welcome" && (
             <View style={{ flex: 1, justifyContent: "space-between" }}>
-              <View style={{ alignItems: "center", marginTop: 70, gap: 18 }}>
+              <View style={{ alignItems: "center", marginTop: 36, gap: 14 }}>
                 <Mark size={84} />
                 <Text style={{ fontSize: 44, fontWeight: "700", color: C.text }}>{L(lang, "காவல்", "Kaval")}</Text>
               </View>
               <View style={{ gap: 14 }}>
                 <Text style={{ fontSize: 34, fontWeight: "700", color: C.text, lineHeight: 42 }}>{L(lang, "ஒவ்வொரு பில்லையும்\nகாக்கிறோம்.", "Every bill,\nguarded.")}</Text>
                 <Text style={[T.body, { color: C.muted }]}>
-                  {L(lang, "தாமதக் கட்டணம், மறந்த சந்தா, 500 யூனிட் மின் கட்டண உயர்வு. பணம் போகும் முன் தமிழில் சொல்கிறோம்.", "Late fees, forgotten subscriptions, the 500-unit electricity jump. We warn you in Tamil before the money goes.")}
+                  {L(lang, "தாமதக் கட்டணம், மறந்த சந்தா, 500 யூனிட் மின் கட்டண உயர்வு. பணம் போகும் முன் தமிழில் சொல்கிறோம்.", "Late fees, forgotten subscriptions, the 500-unit electricity jump. We warn you in your language before the money goes.")}
                 </Text>
                 <Eyebrow style={{ marginTop: 10 }}>{L(lang, "மொழி", "Language")}</Eyebrow>
-                <View style={{ flexDirection: "row", gap: 10 }}>
-                  <Choice label="தமிழ்" on={lang === "ta"} onPress={() => chooseLang("ta")} />
-                  <Choice label="English" on={lang === "en"} onPress={() => chooseLang("en")} />
-                </View>
+                <LangPicker value={lang} onChange={chooseLang} />
               </View>
             </View>
           )}
@@ -195,7 +193,7 @@ export default function Onboarding() {
               <TextInput value={name} onChangeText={setName} placeholder={L(lang, "உங்கள் பெயர்", "Your name")} placeholderTextColor={C.faint} style={inputStyle} autoComplete="name" />
               <View style={{ gap: 10, marginTop: 14 }}>
                 <BigChoice icon="person.fill" title={L(lang, "எனக்கு", "For me")} sub={L(lang, "என் பில்களை நானே பார்க்கிறேன்", "I manage my own bills")} on={mode === "self"} onPress={() => setMode("self")} />
-                <BigChoice icon="figure.2.and.child.holdinghands" title={L(lang, "அம்மா, அப்பாவுக்கு", "For my parents")} sub={L(lang, "அவர்களுக்கு வாட்ஸ்அப்பில் தமிழில் சொல்லுங்கள்", "Tell them in Tamil on WhatsApp")} on={mode === "parents"} onPress={() => setMode("parents")} />
+                <BigChoice icon="figure.2.and.child.holdinghands" title={L(lang, "அம்மா, அப்பாவுக்கு", "For my parents")} sub={L(lang, "அவர்களுக்கு வாட்ஸ்அப்பில் தமிழில் சொல்லுங்கள்", "Tell them on WhatsApp, in their language")} on={mode === "parents"} onPress={() => setMode("parents")} />
                 <BigChoice icon="house.fill" title={L(lang, "முழு குடும்பத்துக்கு", "For the whole family")} sub={L(lang, "எனக்கும் அவர்களுக்கும்", "Me and them")} on={mode === "both"} onPress={() => setMode("both")} />
               </View>
             </Slide>
@@ -210,7 +208,7 @@ export default function Onboarding() {
               </View>
               {picked.length ? (
                 <Text style={[T.small, { marginTop: 14 }]}>
-                  {picked.length} {L(lang, "தேர்ந்தெடுக்கப்பட்டன", "picked")} · {[...new Set(picked.map((k) => CATEGORY[CATALOG.find((c) => c.key === k)!.category][lang]))].join(", ")}
+                  {picked.length} {L(lang, "தேர்ந்தெடுக்கப்பட்டன", "picked")} · {[...new Set(picked.map((k) => pick(CATEGORY[CATALOG.find((c) => c.key === k)!.category], lang)))].join(", ")}
                 </Text>
               ) : null}
             </Slide>
@@ -239,7 +237,7 @@ export default function Onboarding() {
           )}
 
           {step === "whatsapp" && (
-            <Slide icon="message.fill" title={L(lang, "வாட்ஸ்அப்பில் தமிழில்", "In Tamil, on WhatsApp")} body={L(lang, "அம்மா அல்லது அப்பாவின் எண்ணைச் சேர்த்தால், எச்சரிக்கைகள் தமிழ் குரல் பதிவுடன் அவர்களுக்குப் போகும்.", "Add a parent's number and alerts reach them with a Tamil voice note.")}>
+            <Slide icon="message.fill" title={L(lang, "வாட்ஸ்அப்பில் தமிழில்", "In their language, on WhatsApp")} body={L(lang, "அம்மா அல்லது அப்பாவின் எண்ணைச் சேர்த்தால், எச்சரிக்கைகள் தமிழ் குரல் பதிவுடன் அவர்களுக்குப் போகும்.", "Add a parent's number and alerts reach them with a voice note in their language.")}>
               <TextInput value={parentName} onChangeText={setParentName} placeholder={L(lang, "பெயர் (அம்மா)", "Name (Amma)")} placeholderTextColor={C.faint} style={inputStyle} />
               <TextInput value={parentPhone} onChangeText={setParentPhone} placeholder="+91 98765 43210" placeholderTextColor={C.faint} keyboardType="phone-pad" style={[inputStyle, { marginTop: 10 }]} />
               <Text style={[T.small, { marginTop: 10 }]}>{L(lang, "அவர்கள் ஒருமுறை join குறியீட்டை Kaval எண்ணுக்கு அனுப்ப வேண்டும் (அமைப்பில் விவரம்).", "They send the join code to the Kaval number once (details in Settings).")}</Text>
@@ -289,19 +287,6 @@ function Slide({ icon, title, body, children }: { icon?: string; title: string; 
       <Text style={[T.body, { color: C.muted, marginBottom: 10 }]}>{body}</Text>
       {children}
     </View>
-  );
-}
-
-function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={{ flex: 1, minHeight: 60, borderRadius: R.button, alignItems: "center", justifyContent: "center", backgroundColor: on ? C.text : C.card, borderWidth: 1, borderColor: on ? C.text : C.line }}>
-      <Text style={{ fontSize: 20, fontWeight: "600", color: on ? C.bg : C.text }}>{label}</Text>
-    </Pressable>
   );
 }
 

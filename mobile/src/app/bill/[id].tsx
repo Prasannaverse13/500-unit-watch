@@ -1,3 +1,4 @@
+import { L , pick } from "@/lib/tr";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
@@ -10,6 +11,7 @@ import { findTraps } from "@/lib/traps";
 import { Avatar, Button, Card, Dot, Eyebrow, dayColor, rupees } from "@/ui/kit";
 import { TrapCard } from "@/ui/parts";
 import { C, S, T } from "@/ui/theme";
+
 
 export default function BillScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -36,7 +38,7 @@ export default function BillScreen() {
         <Avatar name={bill.name} category={bill.category} size={72} />
         <Text style={[T.title, { textAlign: "center" }]}>{bill.name}</Text>
         <Eyebrow>
-          {CATEGORY[bill.category][lang]} · {CYCLE[bill.cycle][lang]}
+          {pick(CATEGORY[bill.category], lang)} · {pick(CYCLE[bill.cycle], lang)}
         </Eyebrow>
         <Text style={[T.numeral, { marginTop: 4 }]}>{rupees(bill.amount)}</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -49,13 +51,13 @@ export default function BillScreen() {
 
       {bill.needsReview ? (
         <Card onPress={() => router.push({ pathname: "/add", params: { id: bill.id } })} style={{ borderWidth: 1, borderColor: C.soon, gap: 4 }}>
-          <Text style={T.label}>{lang === "ta" ? "இந்தத் தொகை வழக்கமான விலை" : "This is a typical price"}</Text>
-          <Text style={T.small}>{lang === "ta" ? "உங்கள் உண்மையான தொகையைப் போட, இங்கே தொடுங்கள்." : "Tap to put in your real amount."}</Text>
+          <Text style={T.label}>{L(lang, "இந்தத் தொகை வழக்கமான விலை", "This is a typical price")}</Text>
+          <Text style={T.small}>{L(lang, "உங்கள் உண்மையான தொகையைப் போட, இங்கே தொடுங்கள்.", "Tap to put in your real amount.")}</Text>
         </Card>
       ) : null}
 
       {bill.subscription ? (
-        <Button kind="ghost" icon="xmark.circle" label={lang === "ta" ? "எப்படி ரத்து செய்வது" : "How to cancel"} onPress={() => router.push(`/cancel/${bill.id}`)} />
+        <Button kind="ghost" icon="xmark.circle" label={L(lang, "எப்படி ரத்து செய்வது", "How to cancel")} onPress={() => router.push(`/cancel/${bill.id}`)} />
       ) : null}
 
       {traps.map((tr) => (
@@ -65,7 +67,7 @@ export default function BillScreen() {
       {bill.subscription ? (
         <Card style={{ gap: 10 }}>
           <Eyebrow>{t(lang, "lastUsed")}</Eyebrow>
-          <Text style={T.body}>{idle === null ? t(lang, "never") : idle <= 0 ? relDays(0, lang) : lang === "ta" ? `${idle} நாள் முன்பு` : `${idle} days ago`}</Text>
+          <Text style={T.body}>{idle === null ? t(lang, "never") : idle <= 0 ? relDays(0, lang) : L(lang, `${idle} நாள் முன்பு`, `${idle} days ago`)}</Text>
           <Button icon="hand.thumbsup.fill" label={t(lang, "usedToday")} onPress={() => markUsed(bill.id)} />
         </Card>
       ) : (
@@ -84,7 +86,7 @@ export default function BillScreen() {
         </Card>
       ) : null}
 
-      <Button icon="pencil" label={lang === "ta" ? "திருத்த" : "Edit"} onPress={() => router.push({ pathname: "/add", params: { id: bill.id } })} />
+      <Button icon="pencil" label={L(lang, "திருத்த", "Edit")} onPress={() => router.push({ pathname: "/add", params: { id: bill.id } })} />
       <Button
         kind="ghost"
         label={t(lang, "delete")}

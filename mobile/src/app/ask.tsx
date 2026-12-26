@@ -1,3 +1,6 @@
+import { fromBcp } from "@/lib/langs";
+import { pick } from "@/lib/tr";
+import type { Lang , ChatMsg } from "@/lib/types";
 import { useRef, useState, type ComponentRef } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -5,7 +8,7 @@ import { SymbolView } from "expo-symbols";
 
 import { api, say } from "@/lib/api";
 import { setHome, useHome } from "@/lib/store";
-import type { ChatMsg } from "@/lib/types";
+
 import { useVoice } from "@/lib/useVoice";
 import { Chip, Eyebrow, L, Mark, tap } from "@/ui/kit";
 import { C, R, S, T } from "@/ui/theme";
@@ -23,15 +26,17 @@ export default function AskScreen() {
   const [busy, setBusy] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const suggestions =
-    lang === "ta"
-      ? ["இந்த மாசம் கரண்ட் பில் எவ்வளவு?", "எந்த சந்தாவை நிறுத்தலாம்?", "அடுத்து எந்த பில் கட்ட வேண்டும்?", "AC எவ்வளவு நேரம் ஓட்டலாம்?"]
-      : ["How much will the electricity bill be?", "Which subscription should I cancel?", "What is due next?", "How long can I run the AC?"];
+  const suggestions = [
+    { ta: "இந்த மாசம் கரண்ட் பில் எவ்வளவு?", en: "How much will the electricity bill be?" },
+    { ta: "எந்த சந்தாவை நிறுத்தலாம்?", en: "Which subscription should I cancel?" },
+    { ta: "அடுத்து எந்த பில் கட்ட வேண்டும்?", en: "What is due next?" },
+    { ta: "AC எவ்வளவு நேரம் ஓட்டலாம்?", en: "How long can I run the AC?" },
+  ].map((s) => pick(s, lang));
 
   // The timestamp is added inside the store update, outside render.
   const push = (m: Omit<ChatMsg, "ts">) => setHome((h) => ({ ...h, chat: [...h.chat, { ...m, ts: stamp() }].slice(-40) }));
 
-  const reply = async (answer: string, answerLang: "ta" | "en", spoke: boolean) => {
+  const reply = async (answer: string, answerLang: Lang, spoke: boolean) => {
     push({ role: "kaval", text: answer });
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
     if (spoke) await say(answer, answerLang).catch(() => {});
@@ -45,7 +50,7 @@ export default function AskScreen() {
     setBusy(true);
     try {
       const r = await api.ask(question, { cycle: home.meter, bills: home.bills, lang, history: chat.slice(-6) });
-      await reply(r.answer, r.lang === "en-IN" ? "en" : "ta", false);
+      await reply(r.answer, fromBcp(r.lang, lang), false);
     } catch (e) {
       Alert.alert("", (e as Error).message);
     } finally {
@@ -61,7 +66,7 @@ export default function AskScreen() {
       setBusy(true);
       const r = await api.listen(uri, "question", { cycle: home.meter, bills: home.bills, lang });
       if (r.transcript) push({ role: "user", text: r.transcript, voice: true });
-      if (r.answer) await reply(r.answer, r.lang === "en-IN" ? "en" : "ta", true);
+      if (r.answer) await reply(r.answer, fromBcp(r.lang, lang), true);
     } catch (e) {
       Alert.alert("", (e as Error).message === "mic_denied" ? L(lang, "மைக் அனுமதி தேவை.", "Microphone permission is needed.") : (e as Error).message);
     } finally {
@@ -81,7 +86,7 @@ export default function AskScreen() {
           <View style={{ alignItems: "center", gap: 14, marginTop: 30, marginBottom: 10 }}>
             <Mark size={52} />
             <Text style={[T.title, { textAlign: "center" }]}>{L(lang, "காவலிடம் கேளுங்கள்", "Ask Kaval")}</Text>
-            <Text style={[T.small, { textAlign: "center" }]}>{L(lang, "தமிழிலோ ஆங்கிலத்திலோ, பேசியோ தட்டச்சு செய்தோ கேளுங்கள்.", "Speak or type, in Tamil or English.")}</Text>
+            <Text style={[T.small, { textAlign: "center" }]}>{L(lang, "தமிழிலோ ஆங்கிலத்திலோ, பேசியோ தட்டச்சு செய்தோ கேளுங்கள்.", "Speak or type, in any of 11 Indian languages.")}</Text>
           </View>
         ) : null}
 
@@ -140,7 +145,7 @@ export default function AskScreen() {
   );
 }
 
-function Bubble({ m, lang }: { m: ChatMsg; lang: "ta" | "en" }) {
+function Bubble({ m, lang }: { m: ChatMsg; lang: Lang }) {
   const mine = m.role === "user";
   const [speaking, setSpeaking] = useState(false);
   return (

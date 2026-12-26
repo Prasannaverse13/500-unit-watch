@@ -1,3 +1,4 @@
+import { bcp } from "./langs";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 
@@ -94,11 +95,11 @@ export const api = {
     return call<{ probability: number; urgency: string }>("/api/decide", json({ cycle, household }));
   },
 
-  plan(cycle: Cycle, appliances: string[], probability?: number | null) {
-    return call<{ plan: { alert_ta: string; alert_en: string; steps: { appliance: string; action_ta: string; action_en: string; units_saved: number }[] }; mustSave: number }>(
-      "/api/plan",
-      json({ cycle, appliances, probability }),
-    );
+  plan(cycle: Cycle, appliances: string[], probability: number | null | undefined, lang: Lang) {
+    return call<{
+      plan: { alert_ta: string; alert_en: string; alert_local?: string; steps: { appliance: string; action_ta: string; action_en: string; action_local?: string; units_saved: number }[] };
+      mustSave: number;
+    }>("/api/plan", json({ cycle, appliances, probability, lang }));
   },
 
   ask(question: string, context: { cycle?: Cycle | null; bills?: Bill[]; lang: Lang; history?: { role: string; text: string }[] }) {
@@ -107,11 +108,11 @@ export const api = {
   },
 
   speak(text: string, lang: Lang) {
-    return call<{ audio: string; mime: string }>("/api/speak", json({ text, lang: lang === "ta" ? "ta-IN" : "en-IN" }));
+    return call<{ audio: string; mime: string }>("/api/speak", json({ text, lang: bcp(lang) }));
   },
 
   whatsapp(to: string, text: string, voice?: { text: string; lang: Lang }) {
-    return call<{ sid: string; voice: boolean }>("/api/whatsapp/send", json({ to, text, voice: voice && { text: voice.text, lang: voice.lang === "ta" ? "ta-IN" : "en-IN" } }));
+    return call<{ sid: string; voice: boolean }>("/api/whatsapp/send", json({ to, text, voice: voice && { text: voice.text, lang: bcp(voice.lang) } }));
   },
 };
 

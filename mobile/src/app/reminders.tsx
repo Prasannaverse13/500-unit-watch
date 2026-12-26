@@ -7,6 +7,7 @@ import { setHome, useHome } from "@/lib/store";
 import { activeTraps } from "@/lib/traps";
 import { Button, Card, Chip, Eyebrow, L } from "@/ui/kit";
 import { C, R, S, T } from "@/ui/theme";
+import { pick } from "@/lib/tr";
 
 /** Reminder settings, after Clearful's notification settings (Refero): time, days, and per-type switches in cards. */
 const KINDS: [string, { ta: string; en: string }][] = [
@@ -51,7 +52,7 @@ export default function RemindersScreen() {
         <Eyebrow style={{ marginBottom: 6 }}>{L(lang, "எதைப் பற்றி", "Remind me about")}</Eyebrow>
         {KINDS.map(([k, label]) => (
           <View key={k} style={{ flexDirection: "row", alignItems: "center", minHeight: 54, borderTopWidth: k === "cliff" ? 0 : 1, borderColor: C.line }}>
-            <Text style={[T.body, { flex: 1 }]}>{label[lang]}</Text>
+            <Text style={[T.body, { flex: 1 }]}>{pick(label, lang)}</Text>
             <Switch value={prefs.kinds[k] !== false} onValueChange={(v) => set({ kinds: { ...prefs.kinds, [k]: v } })} trackColor={{ true: C.good, false: C.line }} />
           </View>
         ))}

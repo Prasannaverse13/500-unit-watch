@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActivityIndicator, Platform, Pressable, Text, View, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 
-import type { Category } from "@/lib/types";
+import type { Category , Lang } from "@/lib/types";
 
 import { C, R, T } from "./theme";
 import { sym } from "./icons";
+import { LANGS } from "@/lib/langs";
+
 
 export const tap = () => Haptics.selectionAsync().catch(() => {});
 
@@ -171,7 +173,7 @@ export const inputStyle = {
 } as const;
 
 /** Pick the Tamil or English string. */
-export const L = (lang: "ta" | "en", ta: string, en: string) => (lang === "ta" ? ta : en);
+export { L } from "@/lib/tr";
 
 /**
  * The Kaval mark: a 4×4 slice of the 500 grid with the last dot "over the line" in yellow.
@@ -279,4 +281,15 @@ export const TAB_BAR_SPACE = 120;
 export function StatusFade() {
   const insets = useSafeAreaInsets();
   return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top + 6, backgroundColor: "rgba(0,0,0,0.92)" }} />;
+}
+
+/** All 11 languages, each in its own script. */
+export function LangPicker({ value, onChange }: { value: Lang; onChange: (l: Lang) => void }) {
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      {LANGS.map((l) => (
+        <Chip key={l.code} label={l.native} on={value === l.code} onPress={() => onChange(l.code)} />
+      ))}
+    </View>
+  );
 }

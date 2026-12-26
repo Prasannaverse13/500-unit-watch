@@ -1,5 +1,6 @@
 import { errorResponse } from "@/lib/sarvam";
 import { publicBase } from "@/lib/twilio";
+import { bcp, toLang } from "@/lib/lang";
 import { WhatsAppConfigError, sendWhatsApp, voiceLink } from "@/lib/whatsapp";
 
 // Send the Kaval alert to a WhatsApp number: the text first, then (when the
@@ -8,7 +9,7 @@ export const maxDuration = 30;
 
 export async function POST(req: Request) {
   try {
-    const { to, text, voice } = (await req.json()) as { to?: string; text?: string; voice?: { text: string; lang: "ta-IN" | "en-IN" } };
+    const { to, text, voice } = (await req.json()) as { to?: string; text?: string; voice?: { text: string; lang: string } };
     const num = String(to ?? "").replace(/[^\d+]/g, "");
     if (!/^\+\d{10,15}$/.test(num)) return Response.json({ error: "Give the full WhatsApp number, like +919876543210." }, { status: 400 });
     if (!text?.trim()) return Response.json({ error: "Nothing to send." }, { status: 400 });
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
     let sentVoice = false;
     const base = publicBase(req);
     if (voice?.text && base) {
-      await sendWhatsApp(num, { mediaUrl: voiceLink(base, voice.text, voice.lang === "en-IN" ? "en-IN" : "ta-IN") });
+      await sendWhatsApp(num, { mediaUrl: voiceLink(base, voice.text, bcp(toLang(voice.lang, "ta"))) });
       sentVoice = true;
     }
     return Response.json({ sid, voice: sentVoice });

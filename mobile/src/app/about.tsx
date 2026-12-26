@@ -5,13 +5,15 @@ import { API_URL } from "@/lib/api";
 import { useHome } from "@/lib/store";
 import { Card, Eyebrow, L, Mark } from "@/ui/kit";
 import { C, S, T } from "@/ui/theme";
+import { pick } from "@/lib/tr";
 
 const SARVAM = [
-  { name: "Document AI", ta: "பில், SMS, மீட்டர் புகைப்படங்களைப் படிக்கிறது", en: "Reads bills, SMS and meter photos" },
-  { name: "Saaras v4", ta: "தமிழில் சொல்வதைப் புரிந்துகொள்கிறது", en: "Understands what you say in Tamil" },
+  { name: "Sarvam Vision", ta: "பில், SMS, மீட்டர் புகைப்படங்களைப் படிக்கிறது", en: "Reads bills, SMS and meter photos" },
+  { name: "Saaras v4", ta: "தமிழில் சொல்வதைப் புரிந்துகொள்கிறது", en: "Understands what you say in 11 Indian languages" },
   { name: "Sarvam 105B", ta: "பில்களைப் பற்றிய கேள்விகளுக்குப் பதில், சேமிப்புத் திட்டம்", en: "Answers questions, writes saving plans" },
   { name: "Sarvam Prism", ta: "500 யூனிட்டைத் தாண்டும் வாய்ப்பைக் கணிக்கிறது", en: "Predicts the chance of crossing 500 units" },
-  { name: "Bulbul v4", ta: "எச்சரிக்கைகளைத் தமிழில் பேசுகிறது", en: "Speaks alerts in Tamil" },
+  { name: "Bulbul v4", ta: "எச்சரிக்கைகளைத் தமிழில் பேசுகிறது", en: "Speaks alerts in 11 Indian languages" },
+  { name: "Sarvam Translate", ta: "ஆப்பை 11 இந்திய மொழிகளில் காட்டுகிறது", en: "Puts the whole app in 11 Indian languages" },
 ];
 
 /** About and privacy: what Kaval does, what leaves the phone, and which Sarvam models power it. */
@@ -49,7 +51,7 @@ export default function AboutScreen() {
         {SARVAM.map((s) => (
           <View key={s.name} style={{ gap: 2 }}>
             <Text style={T.label}>{s.name}</Text>
-            <Text style={T.small}>{s[lang]}</Text>
+            <Text style={T.small}>{pick(s, lang)}</Text>
           </View>
         ))}
       </Card>

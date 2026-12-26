@@ -1,3 +1,4 @@
+import { L } from "@/lib/tr";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo } from "react";
@@ -45,8 +46,8 @@ export default function RootLayout() {
       syncNow()
         .then((n) => {
           if (n > 0) {
-            const ta = getHomeLang() === "ta";
-            Alert.alert(ta ? "வாட்ஸ்அப்பிலிருந்து" : "From WhatsApp", ta ? `${n} புதிய பில் சேர்க்கப்பட்டது.` : `${n} new bill${n > 1 ? "s" : ""} added from WhatsApp.`);
+            const l = getHomeLang();
+            Alert.alert(L(l, "வாட்ஸ்அப்பிலிருந்து", "From WhatsApp"), n > 1 ? L(l, `${n} புதிய பில்கள் சேர்க்கப்பட்டன.`, `${n} new bills added from WhatsApp.`) : L(l, "1 புதிய பில் சேர்க்கப்பட்டது.", "1 new bill added from WhatsApp."));
           }
         })
         .catch(() => {});

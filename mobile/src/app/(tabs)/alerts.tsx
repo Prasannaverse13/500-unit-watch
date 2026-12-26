@@ -11,6 +11,7 @@ import { activeTraps, savedTotal, totalAtRisk, type Trap, type TrapKind } from "
 import type { Lang, Member } from "@/lib/types";
 import { Button, Card, Chip, Dot, Eyebrow, L, Segmented, dayColor, rupees, useTopPad, StatusFade, TAB_BAR_SPACE } from "@/ui/kit";
 import { C, S, T } from "@/ui/theme";
+import { pick } from "@/lib/tr";
 
 /**
  * Alerts, after Coinbase's dark notification list (Refero): filter pills on
@@ -93,7 +94,7 @@ export default function AlertsScreen() {
               <View key={w.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.line }}>
                 <Dot color={C.good} />
                 <View style={{ flex: 1 }}>
-                  <Text style={T.label}>{w.title[lang]}</Text>
+                  <Text style={T.label}>{pick(w.title, lang)}</Text>
                   <Text style={T.small}>{shortDate(w.date, lang)}</Text>
                 </View>
                 <Text style={[T.label, { color: C.good }]}>+{rupees(w.amount)}</Text>
@@ -121,8 +122,8 @@ function AlertCard({ trap, lang, to }: { trap: Trap; lang: Lang; to?: Member }) 
         </View>
         {trap.saving > 0 ? <Text style={{ fontSize: 20, fontWeight: "600", color: C.yellow }}>{rupees(trap.saving)}</Text> : null}
       </View>
-      <Text style={T.label}>{trap.title[lang]}</Text>
-      <Text style={T.small}>{trap.action[lang]}</Text>
+      <Text style={T.label}>{pick(trap.title, lang)}</Text>
+      <Text style={T.small}>{pick(trap.action, lang)}</Text>
       {trap.yearly ? <Text style={[T.small, { color: C.text }]}>{L(lang, `வருடத்துக்கு ${rupees(trap.yearly)}`, `${rupees(trap.yearly)} a year`)}</Text> : null}
       <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
         <Button
@@ -139,7 +140,7 @@ function AlertCard({ trap, lang, to }: { trap: Trap; lang: Lang; to?: Member }) 
           busy={busy}
           onPress={async () => {
             setBusy(true);
-            await say(`${trap.title[lang]}. ${trap.action[lang]}`.replace(/₹([\d,]+)/g, lang === "ta" ? "$1 ரூபாய்" : "$1 rupees"), lang).catch((e) => Alert.alert("", (e as Error).message));
+            await say(`${pick(trap.title, lang)}. ${pick(trap.action, lang)}`.replace(/₹([\d,]+)/g, L(lang, "$1 ரூபாய்", "$1 rupees")), lang).catch((e) => Alert.alert("", (e as Error).message));
             setBusy(false);
           }}
           style={{ width: 54, minHeight: 46, paddingHorizontal: 0 }}

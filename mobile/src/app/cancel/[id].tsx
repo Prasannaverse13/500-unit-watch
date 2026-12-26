@@ -1,3 +1,4 @@
+import { tr } from "@/lib/tr";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
@@ -20,7 +21,7 @@ export default function CancelScreen() {
   if (!bill) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
   const guide = cancelSteps(bill);
-  const steps = guide.steps[lang];
+  const steps: string[] = lang === "ta" ? guide.steps.ta : guide.steps.en.map((s) => tr(s, lang));
   const yearly = bill.amount * PER_YEAR[bill.cycle];
 
   return (

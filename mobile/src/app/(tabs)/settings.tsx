@@ -4,7 +4,7 @@ import { Alert, ScrollView, Text, View } from "react-native";
 import { DEFAULT_PREFS, sampleHome, setHome, setLang, useHome } from "@/lib/store";
 import { disconnect } from "@/lib/sync";
 import { savedTotal } from "@/lib/traps";
-import { Card, Chip, Divider, Eyebrow, L, Mark, Row, rupees, useTopPad, StatusFade, TAB_BAR_SPACE } from "@/ui/kit";
+import { Card, Divider, Eyebrow, L, LangPicker, Mark, Row, rupees, useTopPad, StatusFade, TAB_BAR_SPACE } from "@/ui/kit";
 import { C, S, T } from "@/ui/theme";
 
 /** "Me": profile, family, reminders, language, and app info, as grouped rows. */
@@ -45,8 +45,7 @@ export default function MeScreen() {
 
         <Eyebrow style={{ marginTop: 8 }}>{L(lang, "மொழி", "Language")}</Eyebrow>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Chip label="தமிழ்" on={lang === "ta"} onPress={() => setLang("ta")} />
-          <Chip label="English" on={lang === "en"} onPress={() => setLang("en")} />
+          <LangPicker value={lang} onChange={setLang} />
         </View>
 
         <Card style={{ paddingVertical: 6, marginTop: 8 }}>

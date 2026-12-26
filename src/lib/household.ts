@@ -10,6 +10,7 @@ import type { Home, Lang } from "../../mobile/src/lib/types";
 
 import type { CleanBill } from "@/lib/billShape";
 import { db } from "@/lib/db";
+import { bcp } from "@/lib/lang";
 import { outsideWindow, sendAlertTemplate, sendWhatsApp, voiceLink } from "@/lib/whatsapp";
 
 /**
@@ -161,7 +162,7 @@ export async function sendAlerts(h: Household, base: string | null) {
     const text = digestText(fresh, lang);
     try {
       await sendWhatsApp(`+${phone}`, { body: text });
-      if (base) await sendWhatsApp(`+${phone}`, { mediaUrl: voiceLink(base, digestSpeech(fresh, lang), lang === "ta" ? "ta-IN" : "en-IN") }).catch(() => {});
+      if (base) await sendWhatsApp(`+${phone}`, { mediaUrl: voiceLink(base, digestSpeech(fresh, lang), bcp(lang)) }).catch(() => {});
       sent++;
     } catch (e) {
       if (outsideWindow(e) && (await sendAlertTemplate(`+${phone}`, text, lang).catch(() => false))) sent++;

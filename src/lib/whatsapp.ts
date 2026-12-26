@@ -91,16 +91,16 @@ export const outsideWindow = (e: unknown) => (e as { metaCode?: number }).metaCo
  * (WHATSAPP_ALERT_TEMPLATE, one body variable {{1}}) carries the alert instead.
  * Template variables can't contain line breaks, so the text is joined with " · ".
  */
-export async function sendAlertTemplate(to: string, text: string, lang: "ta" | "en") {
+export async function sendAlertTemplate(to: string, text: string, lang: string) {
   const name = process.env.WHATSAPP_ALERT_TEMPLATE;
   if (!name || provider() !== "meta") return false;
   const flat = text.replace(/\s*\n+\s*/g, " · ").replace(/ {4,}/g, " ").slice(0, 1000);
-  await sendMeta(to, { template: { name, lang: process.env.WHATSAPP_ALERT_TEMPLATE_LANG || (lang === "ta" ? "ta" : "en"), params: [flat] } });
+  await sendMeta(to, { template: { name, lang: process.env.WHATSAPP_ALERT_TEMPLATE_LANG || (lang === "ta" || lang === "hi" ? lang : "en"), params: [flat] } });
   return true;
 }
 
 /** A signed link to a Bulbul voice note (see /api/voice), which WhatsApp fetches as audio. */
-export function voiceLink(base: string, text: string, lang: "ta-IN" | "en-IN") {
+export function voiceLink(base: string, text: string, lang: string) {
   const t = text.slice(0, 1500);
   return `${base}/api/voice?l=${lang}&t=${encodeURIComponent(t)}&s=${sign(`${lang}|${t}`)}`;
 }

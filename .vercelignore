@@ -4,6 +4,7 @@ mobile/*
 !mobile/src
 mobile/src/*
 !mobile/src/lib
+!mobile/src/i18n
 mobile/src/lib/*
 !mobile/src/lib/dates.ts
 !mobile/src/lib/digest.ts
@@ -11,3 +12,7 @@ mobile/src/lib/*
 !mobile/src/lib/tariff.ts
 !mobile/src/lib/traps.ts
 !mobile/src/lib/types.ts
+!mobile/src/lib/langs.ts
+!mobile/src/lib/tr.ts
+mobile/src/i18n/*
+!mobile/src/i18n/strings.json

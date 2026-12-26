@@ -1,3 +1,5 @@
+import { L } from "@/lib/tr";
+import type { Lang } from "@/lib/types";
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
@@ -52,8 +54,8 @@ export default function MeterScreen() {
   const last = meter.readings.at(-1)?.value ?? meter.startReading;
 
   const add = (value: number, source: Reading["source"]) => {
-    if (value < last) return Alert.alert("", lang === "ta" ? `இது கடைசி அளவை (${last}) விடக் குறைவு.` : `That is lower than the last reading (${last}).`);
-    if (value - last > 2000) return Alert.alert("", lang === "ta" ? "இது மிக அதிகம். எண்ணைச் சரிபாருங்கள்." : "That is a very big jump. Check the number.");
+    if (value < last) return Alert.alert("", L(lang, `இது கடைசி அளவை (${last}) விடக் குறைவு.`, `That is lower than the last reading (${last}).`));
+    if (value - last > 2000) return Alert.alert("", L(lang, "இது மிக அதிகம். எண்ணைச் சரிபாருங்கள்.", "That is a very big jump. Check the number."));
     setHome((h) => (h.meter ? { ...h, meter: { ...h.meter, readings: [...h.meter.readings, { date: today(), value, source }] } } : h));
     setTyped("");
   };
@@ -66,7 +68,7 @@ export default function MeterScreen() {
       if (res.canceled) return;
       setBusy("photo");
       const r = await api.readMeter(res.assets[0].uri);
-      Alert.alert(lang === "ta" ? "மீட்டர் அளவு" : "Meter reading", `${r.reading} kWh`, [
+      Alert.alert(L(lang, "மீட்டர் அளவு", "Meter reading"), `${r.reading} kWh`, [
         { text: t(lang, "cancel"), style: "cancel" },
         { text: t(lang, "save"), onPress: () => add(r.reading, "photo") },
       ]);
@@ -124,8 +126,8 @@ export default function MeterScreen() {
   const makePlan = async () => {
     setBusy("plan");
     try {
-      const r = await api.plan(meter, home.appliances, p);
-      setPlan({ key, plan: r.plan });
+      const r = await api.plan(meter, home.appliances, p, lang);
+      setPlan({ key: key + lang, plan: r.plan });
     } catch (e) {
       fail(e);
     } finally {
@@ -133,7 +135,8 @@ export default function MeterScreen() {
     }
   };
 
-  const currentPlan = plan?.key === key ? plan.plan : null;
+  const currentPlan = plan?.key === key + lang ? plan.plan : null;
+  const planText = (ta: string, en: string, local?: string) => (lang === "ta" ? ta : lang === "en" ? en : (local ?? en));
   const high = f.alreadyCrossed || p >= 0.6;
 
   return (
@@ -155,21 +158,15 @@ export default function MeterScreen() {
         {/* The verdict. Yellow only when money is really at risk. */}
         <Card alert={high} style={!high && p >= 0.3 ? { borderWidth: 1.5, borderColor: C.yellow } : undefined}>
           <Eyebrow style={{ color: high ? C.onYellow : C.muted }}>
-            {t(lang, "chance")} · {prism?.key === key ? "Sarvam Prism" : lang === "ta" ? "கணக்கு" : "estimate"}
+            {t(lang, "chance")} · {prism?.key === key ? "Sarvam Prism" : L(lang, "கணக்கு", "estimate")}
           </Eyebrow>
           <Text style={[T.numeral, { color: high ? C.onYellow : C.text, marginTop: 6 }]}>{Math.round(p * 100)}%</Text>
           <Text style={[T.body, { color: high ? C.onYellow : C.text }]}>
             {f.alreadyCrossed
-              ? lang === "ta"
-                ? "500 யூனிட்டைத் தாண்டிவிட்டீர்கள்."
-                : "You have crossed 500 units."
+              ? L(lang, "500 யூனிட்டைத் தாண்டிவிட்டீர்கள்.", "You have crossed 500 units.")
               : p >= 0.3
-                ? lang === "ta"
-                  ? `இந்த வேகத்தில் 500-ஐத் தாண்டுவீர்கள். இந்த பில்லில் ${rupees(cliffPenalty())} கூடுதல்.`
-                  : `At this pace you will cross 500. That is ${rupees(cliffPenalty())} more on this bill.`
-                : lang === "ta"
-                  ? "நீங்கள் 500-க்குள் இருப்பீர்கள்."
-                  : "You will stay under 500."}
+                ? L(lang, `இந்த வேகத்தில் 500-ஐத் தாண்டுவீர்கள். இந்த பில்லில் ${rupees(cliffPenalty())} கூடுதல்.`, `At this pace you will cross 500. That is ${rupees(cliffPenalty())} more on this bill.`)
+                : L(lang, "நீங்கள் 500-க்குள் இருப்பீர்கள்.", "You will stay under 500.")}
           </Text>
         </Card>
 
@@ -205,12 +202,12 @@ export default function MeterScreen() {
           <Eyebrow>{t(lang, "plan")} · Sarvam 105B</Eyebrow>
           {currentPlan ? (
             <>
-              <Text style={T.body}>{lang === "ta" ? currentPlan.alert_ta : currentPlan.alert_en}</Text>
+              <Text style={T.body}>{planText(currentPlan.alert_ta, currentPlan.alert_en, currentPlan.alert_local)}</Text>
               {currentPlan.steps.map((s, i) => (
                 <View key={i} style={{ flexDirection: "row", gap: 12, backgroundColor: C.card2, borderRadius: R.inner, padding: 14 }}>
                   <Text style={[T.title, { color: C.muted, width: 22 }]}>{i + 1}</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={T.body}>{lang === "ta" ? s.action_ta : s.action_en}</Text>
+                    <Text style={T.body}>{planText(s.action_ta, s.action_en, s.action_local)}</Text>
                     <Text style={[T.small, { marginTop: 4 }]}>−{s.units_saved} {t(lang, "units")}</Text>
                   </View>
                 </View>
@@ -221,7 +218,7 @@ export default function MeterScreen() {
                 busy={busy === "speak"}
                 onPress={async () => {
                   setBusy("speak");
-                  await say(lang === "ta" ? currentPlan.alert_ta : currentPlan.alert_en, lang).catch(fail);
+                  await say(planText(currentPlan.alert_ta, currentPlan.alert_en, currentPlan.alert_local), lang).catch(fail);
                   setBusy(null);
                 }}
               />
@@ -246,7 +243,7 @@ export default function MeterScreen() {
           ))}
           <Button
             kind="ghost"
-            label={lang === "ta" ? "புதிய சுழற்சி" : "New cycle"}
+            label={L(lang, "புதிய சுழற்சி", "New cycle")}
             onPress={() => setHome((h) => ({ ...h, meter: h.meter ? { startDate: today(), startReading: last, readings: [] } : null }))}
             style={{ marginTop: 6 }}
           />
@@ -265,16 +262,16 @@ function Metric({ label, value, warn }: { label: string; value: string; warn?: b
   );
 }
 
-function Setup({ lang, topInset }: { lang: "ta" | "en"; topInset: number }) {
+function Setup({ lang, topInset }: { lang: Lang; topInset: number }) {
   const [daysAgo, setDaysAgo] = useState(20);
   const [start, setStart] = useState("");
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: topInset + 56, paddingHorizontal: S.page, gap: 16 }} keyboardShouldPersistTaps="handled">
       <Text style={T.largeTitle}>{t(lang, "setupMeter")}</Text>
       <Text style={[T.body, { color: C.muted }]}>{t(lang, "setupMeterBody")}</Text>
-      <Eyebrow>{lang === "ta" ? "கடைசி பில்லின் மீட்டர் அளவு" : "Meter reading on your last bill"}</Eyebrow>
+      <Eyebrow>{L(lang, "கடைசி பில்லின் மீட்டர் அளவு", "Meter reading on your last bill")}</Eyebrow>
       <TextInput value={start} onChangeText={(v) => setStart(v.replace(/[^\d]/g, ""))} keyboardType="number-pad" placeholder="18240" placeholderTextColor={C.faint} style={[inputStyle, { fontSize: 28, fontWeight: "300" }]} />
-      <Eyebrow>{lang === "ta" ? "அது எத்தனை நாள் முன்பு?" : "How many days ago was that?"}</Eyebrow>
+      <Eyebrow>{L(lang, "அது எத்தனை நாள் முன்பு?", "How many days ago was that?")}</Eyebrow>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Button label="−" onPress={() => setDaysAgo((d) => Math.max(0, d - 1))} style={{ width: 64 }} />
         <Text style={[T.numeral, { flex: 1, textAlign: "center", fontSize: 40 }]}>{daysAgo}</Text>

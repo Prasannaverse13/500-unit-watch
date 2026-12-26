@@ -1,4 +1,5 @@
-import { ENGLISH_VOICE, TAMIL_VOICE, errorResponse, sarvam } from "@/lib/sarvam";
+import { bcp, toLang, voiceFor } from "@/lib/lang";
+import { errorResponse, sarvam } from "@/lib/sarvam";
 import { verify } from "@/lib/twilio";
 import type { SarvamAI } from "sarvamai";
 
@@ -9,14 +10,15 @@ export const maxDuration = 30;
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const text = url.searchParams.get("t") ?? "";
-  const lang = url.searchParams.get("l") === "en-IN" ? "en-IN" : "ta-IN";
-  if (!text || !verify(`${lang}|${text}`, url.searchParams.get("s") ?? "")) return new Response("Forbidden", { status: 403 });
+  const l = url.searchParams.get("l") ?? "";
+  const lang = toLang(l, "ta");
+  if (!text || !verify(`${l}|${text}`, url.searchParams.get("s") ?? "")) return new Response("Forbidden", { status: 403 });
   try {
     const res = await sarvam().textToSpeech.convert({
       text: text.slice(0, 1500),
-      language_code: lang,
+      language_code: bcp(lang) as SarvamAI.TextToSpeechLanguage,
       model: "bulbul:v4-flash",
-      speaker: (lang === "ta-IN" ? TAMIL_VOICE : ENGLISH_VOICE) as SarvamAI.TextToSpeechSpeaker,
+      speaker: voiceFor(lang) as SarvamAI.TextToSpeechSpeaker,
       pace: 0.9,
       enable_preprocessing: true,
       output_audio_codec: "mp3",

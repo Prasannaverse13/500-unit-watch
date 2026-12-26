@@ -1,3 +1,4 @@
+import { pick } from "./tr";
 import type { BillCycle, Category, Lang } from "./types";
 
 const dict = {
@@ -56,7 +57,7 @@ const dict = {
   whatsapp: { ta: "வாட்ஸ்அப் எச்சரிக்கை", en: "WhatsApp alerts" },
   whatsappBody: {
     ta: "அம்மா, அப்பாவின் வாட்ஸ்அப்புக்கு தமிழில் எச்சரிக்கை அனுப்பலாம். முதலில் அவர்கள் Twilio எண்ணுக்கு join குறியீட்டை ஒருமுறை அனுப்ப வேண்டும்.",
-    en: "Send alerts in Tamil to a parent's WhatsApp. They first send the join code to the Twilio number once.",
+    en: "Send alerts to a parent's WhatsApp in their language. They join the Kaval number once.",
   },
   phone: { ta: "வாட்ஸ்அப் எண் (+91…)", en: "WhatsApp number (+91…)" },
   sendNow: { ta: "இப்போது அனுப்ப", en: "Send alert now" },
@@ -83,7 +84,7 @@ const dict = {
 export type Key = keyof typeof dict;
 
 export function t(lang: Lang, key: Key, vars?: Record<string, string | number>) {
-  let s: string = dict[key][lang];
+  let s: string = pick(dict[key], lang);
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
   return s;
 }

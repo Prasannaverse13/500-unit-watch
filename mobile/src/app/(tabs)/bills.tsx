@@ -51,7 +51,7 @@ export default function BillsScreen() {
             <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 10 }}>
               <Eyebrow>{catLabel(cat, lang)}</Eyebrow>
               <Eyebrow>
-                {rupees(list.reduce((s, b) => s + monthlyCost(b), 0))} / {lang === "ta" ? "மாதம்" : "mo"}
+                {rupees(list.reduce((s, b) => s + monthlyCost(b), 0))} / {L(lang, "மாதம்", "mo")}
               </Eyebrow>
             </View>
             <View style={{ gap: 10 }}>

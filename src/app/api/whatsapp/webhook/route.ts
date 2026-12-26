@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { HELP, readPhotoReply } from "@/lib/readPhoto";
+import { HELP, readPhotoReply, say } from "@/lib/readPhoto";
 import { basicAuth } from "@/lib/twilio";
 
 // Twilio calls this (Meta uses /api/whatsapp/meta) when someone messages the Kaval WhatsApp number.
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
 
   const n = Number(params.get("NumMedia") ?? 0);
   const type = params.get("MediaContentType0") ?? "";
-  if (n < 1 || !/^image\/(jpeg|png)$/.test(type)) return reply(HELP);
+  if (n < 1 || !/^image\/(jpeg|png)$/.test(type)) return reply(say(HELP, null));
 
   try {
     // Twilio media URLs may require the account's basic auth.

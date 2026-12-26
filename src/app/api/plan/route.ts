@@ -1,9 +1,11 @@
 import { forecast, type Cycle } from "@/lib/forecast";
+import { toLang, translateText } from "@/lib/lang";
 import { chatNoReasoning, errorResponse } from "@/lib/sarvam";
 import { TN_DOMESTIC, cliffPenalty } from "@/lib/tariff";
 
 // Sarvam 105B: a 3-step appliance plan, in Tamil and English, sized to the
-// exact number of units the household has to save.
+// exact number of units the household has to save. For the other 9 languages,
+// Sarvam Translate turns the English into `alert_local` / `action_local`.
 export const maxDuration = 60;
 
 const SYSTEM = `You are "500-Unit Watch", a practical electricity-saving helper for Tamil Nadu families.
@@ -19,11 +21,13 @@ Rules:
 
 export async function POST(req: Request) {
   try {
-    const { cycle, appliances = [], probability } = (await req.json()) as {
+    const { cycle, appliances = [], probability, lang: rawLang } = (await req.json()) as {
       cycle: Cycle;
       appliances?: string[];
       probability?: number | null;
+      lang?: string;
     };
+    const lang = toLang(rawLang, "ta");
     const f = forecast(cycle);
     const mustSave = Math.max(0, Math.ceil(f.projected - TN_DOMESTIC.cliff));
 
@@ -66,6 +70,12 @@ export async function POST(req: Request) {
     const total = plan.steps.reduce((a, s) => a + s.units_saved, 0);
     const scale = total > remaining * 0.4 && total > 0 ? (remaining * 0.4) / total : 1;
     plan.steps = plan.steps.map((s) => ({ ...s, units_saved: Math.round(s.units_saved * scale * 10) / 10 }));
+
+    if (lang !== "ta" && lang !== "en") {
+      const [alert, ...actions] = await Promise.all([plan.alert_en, ...plan.steps.map((s) => s.action_en)].map((t) => translateText(t, lang).catch(() => t)));
+      plan.alert_local = alert;
+      plan.steps = plan.steps.map((s, i) => ({ ...s, action_local: actions[i] }));
+    }
     return Response.json({ plan, mustSave });
   } catch (e) {
     return errorResponse(e);
@@ -89,7 +99,8 @@ function parseJson(s: string) {
 type Plan = {
   alert_ta: string;
   alert_en: string;
-  steps: { appliance: string; action_ta: string; action_en: string; units_saved: number }[];
+  alert_local?: string;
+  steps: { appliance: string; action_ta: string; action_en: string; action_local?: string; units_saved: number }[];
 };
 
 const filled = (v: unknown) => typeof v === "string" && v.trim().length > 3 && !/^\.+$/.test(v.trim());

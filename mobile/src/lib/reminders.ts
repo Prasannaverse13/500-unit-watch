@@ -3,6 +3,7 @@ import * as Notifications from "expo-notifications";
 import { addDays, today } from "./dates";
 import type { Trap } from "./traps";
 import type { Lang, Prefs } from "./types";
+import { pick } from "./tr";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
@@ -26,7 +27,7 @@ export async function scheduleReminders(traps: Trap[], lang: Lang, prefs?: Prefs
   for (const t of wanted.slice(0, 20)) {
     const when = new Date(`${addDays(today(), Math.max(1, t.days - before))}T${String(hour).padStart(2, "0")}:00:00`);
     await Notifications.scheduleNotificationAsync({
-      content: { title: t.title[lang], body: t.action[lang], data: { trap: t.id } },
+      content: { title: pick(t.title, lang), body: pick(t.action, lang), data: { trap: t.id } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },
     });
     n++;

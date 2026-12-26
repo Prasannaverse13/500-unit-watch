@@ -1,7 +1,8 @@
 import { after } from "next/server";
 
-import { addToInbox, linkPhone } from "@/lib/household";
-import { ADDED, HELP, readPhoto } from "@/lib/readPhoto";
+import { addToInbox, digits, householdFor, linkPhone } from "@/lib/household";
+import { type Lang, scriptLang } from "@/lib/lang";
+import { ADDED, BAD_CODE, HELP, LINKED, NOT_LINKED, readPhoto, say } from "@/lib/readPhoto";
 import { metaMedia, sendWhatsApp, validMetaSignature } from "@/lib/whatsapp";
 
 // Meta's WhatsApp Cloud API calls this when someone messages the Kaval number.
@@ -21,25 +22,35 @@ export function GET(req: Request) {
 
 type Incoming = { from: string; type: string; text?: { body?: string }; image?: { id: string; mime_type?: string } };
 
-const LINKED =
-  "இணைக்கப்பட்டது ✅ இனி காவல் எச்சரிக்கைகள் குரல் பதிவுடன் இங்கே வரும். பில் புகைப்படம் அனுப்பினால் ஆப்பில் தானாகச் சேரும்.\n\nConnected ✅ Kaval alerts will come here with a voice note. Bill photos you send here go straight into the app.";
-const BAD_CODE = "இந்தக் குறியீடு சரியில்லை. ஆப்பில் உள்ள குறியீட்டைச் சரிபாருங்கள்.\nThat code didn't match. Check the code in the Kaval app (Me → Family).";
-const NOT_LINKED = "\n\nTip: Kaval ஆப்பில் Family → Connect WhatsApp தட்டினால், இங்கே அனுப்பும் பில்கள் ஆப்பில் தானாகச் சேரும்.";
+/** The sender's language: the joined household member's, else the script they typed in, else unknown. */
+async function langFor(phone: string, text?: string): Promise<Lang | null> {
+  const h = await householdFor(phone);
+  if (h?.home) {
+    const m = h.home.members.find((x) => digits(x.whatsapp) === digits(phone));
+    return m?.lang ?? h.home.lang ?? null;
+  }
+  return text ? scriptLang(text) : null;
+}
 
 async function handle(m: Incoming) {
-  const code = m.type === "text" ? m.text?.body?.trim().match(/^kaval\s*[:#-]?\s*([a-z0-9]{6})$/i)?.[1] : undefined;
-  if (code) return void (await sendWhatsApp(m.from, { body: (await linkPhone(code, m.from)) ? LINKED : BAD_CODE }));
-  if (m.type !== "image" || !m.image) return void (await sendWhatsApp(m.from, { body: HELP }));
+  const text = m.type === "text" ? m.text?.body?.trim() : undefined;
+  const code = text?.match(/^kaval\s*[:#-]?\s*([a-z0-9]{6})$/i)?.[1];
+  if (code) {
+    const h = await linkPhone(code, m.from);
+    return void (await sendWhatsApp(m.from, { body: say(h ? LINKED : BAD_CODE, await langFor(m.from)) }));
+  }
+  const lang = await langFor(m.from, text);
+  if (m.type !== "image" || !m.image) return void (await sendWhatsApp(m.from, { body: say(HELP, lang) }));
 
   const { blob, type } = await metaMedia(m.image.id);
-  if (!/^image\/(jpeg|png)$/.test(type)) return void (await sendWhatsApp(m.from, { body: HELP }));
+  if (!/^image\/(jpeg|png)$/.test(type)) return void (await sendWhatsApp(m.from, { body: say(HELP, lang) }));
   const file = new File([blob], `wa.${type.endsWith("png") ? "png" : "jpg"}`, { type });
-  const { reply, bill } = await readPhoto(file);
+  const { headline, hint, bill } = await readPhoto(file, lang);
 
-  let body = reply;
+  let body = hint ? `${headline}\n${hint}` : headline;
   if (bill) {
     const saved = await addToInbox(m.from, bill.meterReading && !bill.amount ? { meterReading: bill.meterReading } : { bill });
-    body = saved ? reply.split("\n")[0] + ADDED : reply + NOT_LINKED;
+    body = saved ? `${headline}\n\n${say(ADDED, lang)}` : `${body}\n\n${say(NOT_LINKED, lang)}`;
   }
   await sendWhatsApp(m.from, { body });
 }

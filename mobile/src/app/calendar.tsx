@@ -1,3 +1,5 @@
+import { tr } from "@/lib/tr";
+import type { Lang , Bill } from "@/lib/types";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -5,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { today } from "@/lib/dates";
 import { useHome } from "@/lib/store";
 import { activeTraps } from "@/lib/traps";
-import type { Bill } from "@/lib/types";
+
 import { Eyebrow, IconButton, L, rupees, tap } from "@/ui/kit";
 import { BillRow } from "@/ui/parts";
 import { C, S, T } from "@/ui/theme";
@@ -18,6 +20,17 @@ const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July
 const MONTHS_TA = ["ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"];
 const DOW_EN = ["S", "M", "T", "W", "T", "F", "S"];
 const DOW_TA = ["ஞா", "தி", "செ", "பு", "வி", "வெ", "ச"];
+// Other languages: the first letter of the translated day name.
+const DOW_FULL = [
+  { ta: "ஞாயிறு", en: "Sunday" },
+  { ta: "திங்கள்", en: "Monday" },
+  { ta: "செவ்வாய்", en: "Tuesday" },
+  { ta: "புதன்", en: "Wednesday" },
+  { ta: "வியாழன்", en: "Thursday" },
+  { ta: "வெள்ளி", en: "Friday" },
+  { ta: "சனி", en: "Saturday" },
+];
+const dow = (lang: Lang) => (lang === "ta" ? DOW_TA : lang === "en" ? DOW_EN : DOW_FULL.map((d) => Array.from(tr(d.en, lang))[0] ?? ""));
 const STEP: Record<Bill["cycle"], number> = { monthly: 1, bimonthly: 2, quarterly: 3, yearly: 12 };
 
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -71,7 +84,7 @@ export default function CalendarScreen() {
       </View>
 
       <View style={{ flexDirection: "row", marginTop: 8 }}>
-        {(lang === "ta" ? DOW_TA : DOW_EN).map((d, i) => (
+        {dow(lang).map((d, i) => (
           <Text key={i} style={[T.small, { flex: 1, textAlign: "center", fontSize: 13 }]}>
             {d}
           </Text>

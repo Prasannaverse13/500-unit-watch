@@ -9,6 +9,7 @@ import { PER_YEAR, activeTraps, monthlyCost, savedTotal } from "@/lib/traps";
 import type { Bill, Category } from "@/lib/types";
 import { Avatar, Card, Eyebrow, L, Segmented, rupees, useTopPad, StatusFade, TAB_BAR_SPACE } from "@/ui/kit";
 import { C, R, S, T } from "@/ui/theme";
+import { pick } from "@/lib/tr";
 
 /**
  * Insights, after Dime's dark Insights screen (Refero): one big figure,
@@ -136,7 +137,7 @@ export default function InsightsScreen() {
               {split.map(([c, v], idx) => (
                 <View key={c + idx} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                   <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: SHADES[idx] }} />
-                  <Text style={[T.body, { flex: 1 }]}>{CATEGORY[c][lang]}</Text>
+                  <Text style={[T.body, { flex: 1 }]}>{pick(CATEGORY[c], lang)}</Text>
                   <Text style={[T.small, { width: 44, textAlign: "right" }]}>{Math.round((v / monthly) * 100)}%</Text>
                   <Text style={[T.label, { width: 90, textAlign: "right", fontVariant: ["tabular-nums"] }]}>{rupees(v * k)}</Text>
                 </View>
