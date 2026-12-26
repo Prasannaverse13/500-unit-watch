@@ -34,6 +34,7 @@ export const NOT_LINKED: Msg = {
 const UNCLEAR: Msg = { ta: "புகைப்படம் தெளிவாக இல்லை. மீண்டும் அனுப்புங்கள்.", en: "I couldn't read that. Please send a clearer photo." };
 const UNREADABLE: Msg = { ta: "புகைப்படத்தைப் படிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.", en: "Couldn't read the photo. Please try again." };
 const FAILED: Msg = { ta: "ஏதோ தவறு நடந்தது. சிறிது நேரம் கழித்து முயலுங்கள்.", en: "Something went wrong. Please try again soon." };
+const SPEND: Msg = { ta: "ஒரு முறை செலவாகச் சேமித்தோம், மாதப் பில் அல்ல.", en: "Saved as a one-time spend, not a monthly bill." };
 const REMIND: Msg = { ta: "காவல் ஆப்பில் சேர்த்தால், கட்ட வேண்டிய நாளுக்கு முன் நினைவூட்டுவோம்.", en: "Add it in Kaval and we'll remind you before it's due." };
 
 /**
@@ -53,6 +54,11 @@ export async function readPhoto(file: File, lang: Lang | null): Promise<{ headli
           amount: { type: "number", description: "Total amount payable in rupees." },
           due_date: { type: "string", description: "Due or renewal date, YYYY-MM-DD." },
           meter_reading: { type: "number", description: "If this is an electricity meter display or bill: the kWh reading." },
+          one_time: {
+            type: "boolean",
+            description: "true for a one-off purchase receipt that will not come again (restaurant, shop, groceries, fuel, medicine, taxi). false for a bill or subscription that repeats.",
+          },
+          receipt_date: { type: "string", description: "For a one-off receipt: the date it was paid, YYYY-MM-DD." },
         },
       },
       "An Indian household bill, payment SMS, subscription screenshot, or an electricity meter display.",
@@ -68,6 +74,7 @@ export async function readPhoto(file: File, lang: Lang | null): Promise<{ headli
     }
     if (!b.name && !b.amount) return { headline: say(UNCLEAR, lang) };
     const amt = b.amount ? ` ₹${Math.round(b.amount).toLocaleString("en-IN")}` : "";
+    if (b.oneTime) return { bill: b, headline: `${b.name ?? "Receipt"}${amt} ✅`, hint: say(SPEND, lang) };
     const due = b.nextDue ? ` · ${b.nextDue}` : "";
     return { bill: b, headline: `${b.name ?? "Bill"}${amt}${due} ✅`, hint: say(REMIND, lang) };
   } catch (e) {

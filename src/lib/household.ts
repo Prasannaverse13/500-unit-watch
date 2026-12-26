@@ -123,6 +123,7 @@ const EMPTY_HOME: Home = {
   wins: [],
   prefs: { reminderHour: 9, daysBefore: 1, kinds: {}, autoWhatsapp: true },
   chat: [],
+  spends: [],
   bills: [],
   meter: null,
   appliances: [],

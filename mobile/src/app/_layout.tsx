@@ -44,11 +44,14 @@ export default function RootLayout() {
     if (!connected) return;
     const run = () =>
       syncNow()
-        .then((n) => {
-          if (n > 0) {
-            const l = getHomeLang();
-            Alert.alert(L(l, "வாட்ஸ்அப்பிலிருந்து", "From WhatsApp"), n > 1 ? L(l, `${n} புதிய பில்கள் சேர்க்கப்பட்டன.`, `${n} new bills added from WhatsApp.`) : L(l, "1 புதிய பில் சேர்க்கப்பட்டது.", "1 new bill added from WhatsApp."));
-          }
+        .then(({ bills: n, spends: s }) => {
+          if (n + s === 0) return;
+          const l = getHomeLang();
+          const lines = [
+            n > 1 ? L(l, `${n} புதிய பில்கள் சேர்க்கப்பட்டன.`, `${n} new bills added from WhatsApp.`) : n === 1 ? L(l, "1 புதிய பில் சேர்க்கப்பட்டது.", "1 new bill added from WhatsApp.") : "",
+            s > 1 ? L(l, `${s} ஒரு முறை செலவுகள் சேமிக்கப்பட்டன (பில்கள் பக்கத்தின் கீழே).`, `${s} one-time spends saved (bottom of Bills).`) : s === 1 ? L(l, "1 ஒரு முறை செலவு சேமிக்கப்பட்டது (பில்கள் பக்கத்தின் கீழே).", "1 one-time spend saved (bottom of Bills).") : "",
+          ];
+          Alert.alert(L(l, "வாட்ஸ்அப்பிலிருந்து", "From WhatsApp"), lines.filter(Boolean).join("\n"));
         })
         .catch(() => {});
     const t = setTimeout(run, 1500);

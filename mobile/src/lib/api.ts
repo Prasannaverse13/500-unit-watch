@@ -50,6 +50,8 @@ const audioType = (uri: string) => (uri.endsWith(".m4a") ? "audio/mp4" : uri.end
 export type ExtractedBill = Partial<Pick<Bill, "name" | "category" | "amount" | "cycle" | "nextDue" | "subscription" | "autoRenew" | "lateFee">> & {
   units?: number | null;
   meterReading?: number | null;
+  oneTime?: boolean;
+  paidOn?: string;
 };
 
 /** A bill or meter photo someone sent to the Kaval WhatsApp number. */

@@ -1,17 +1,26 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { t } from "@/lib/i18n";
-import { useHome } from "@/lib/store";
+import { shortDate, today } from "@/lib/dates";
+import { setHome, useHome } from "@/lib/store";
 import { monthlyCost } from "@/lib/traps";
-import type { Bill, Category } from "@/lib/types";
-import { Button, Eyebrow, L, Segmented, inputStyle, rupees, useTopPad, StatusFade, TAB_BAR_SPACE } from "@/ui/kit";
+import type { Bill, Category, Spend } from "@/lib/types";
+import { Button, Card, Divider, Eyebrow, L, Segmented, inputStyle, rupees, useTopPad, StatusFade, TAB_BAR_SPACE } from "@/ui/kit";
 import { BillRow, catLabel } from "@/ui/parts";
 import { C, S, T } from "@/ui/theme";
 
 export default function BillsScreen() {
-  const { bills, lang } = useHome();
+  const { bills, spends, lang } = useHome();
+  const month = today().slice(0, 7);
+  const recent = [...spends].sort((a, z) => z.date.localeCompare(a.date)).slice(0, 8);
+  const monthTotal = spends.filter((s) => s.date.startsWith(month)).reduce((t, s) => t + s.amount, 0);
+  const removeSpend = (s: Spend) =>
+    Alert.alert(s.name, L(lang, "இந்தச் செலவை நீக்கவா?", "Remove this spend?"), [
+      { text: L(lang, "வேண்டாம்", "Cancel"), style: "cancel" },
+      { text: L(lang, "நீக்கு", "Remove"), style: "destructive", onPress: () => setHome((h) => ({ ...h, spends: h.spends.filter((x) => x.id !== s.id) })) },
+    ]);
   const top = useTopPad();
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<"all" | "bills" | "subs">("all");
@@ -62,7 +71,39 @@ export default function BillsScreen() {
           </View>
         ))}
 
-        {bills.length === 0 ? <Text style={[T.body, { color: C.muted, marginTop: 24 }]}>{t(lang, "emptyBody")}</Text> : null}
+        {recent.length && kind === "all" && !q.trim() ? (
+          <View style={{ marginTop: 24 }}>
+            {/* Receipts from WhatsApp: paid once, so they never count as monthly bills or alerts. */}
+            <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 10 }}>
+              <Eyebrow>{L(lang, "ஒரு முறை செலவுகள்", "One-time spends")}</Eyebrow>
+              <Eyebrow>
+                {rupees(monthTotal)} {L(lang, "இந்த மாதம்", "this month")}
+              </Eyebrow>
+            </View>
+            <Card style={{ paddingVertical: 4 }}>
+              {recent.map((s, i) => (
+                <View key={s.id}>
+                  {i ? <Divider /> : null}
+                  <Pressable onLongPress={() => removeSpend(s)} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12, gap: 12 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={T.label} numberOfLines={1}>
+                        {s.name}
+                      </Text>
+                      <Text style={T.small}>
+                        {shortDate(s.date, lang)}
+                        {s.source === "whatsapp" ? ` · ${L(lang, "வாட்ஸ்அப்", "WhatsApp")}` : ""}
+                      </Text>
+                    </View>
+                    <Text style={[T.label, { fontVariant: ["tabular-nums"] }]}>{rupees(s.amount)}</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </Card>
+            <Text style={[T.small, { color: C.faint, marginTop: 8 }]}>{L(lang, "நீக்க, நீண்ட நேரம் அழுத்தவும்.", "Long-press to remove.")}</Text>
+          </View>
+        ) : null}
+
+        {bills.length === 0 && spends.length === 0 ? <Text style={[T.body, { color: C.muted, marginTop: 24 }]}>{t(lang, "emptyBody")}</Text> : null}
       </ScrollView>
       <StatusFade />
     </View>

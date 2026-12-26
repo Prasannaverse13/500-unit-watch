@@ -67,8 +67,8 @@ export default function FamilyScreen() {
   const check = async () => {
     setSending("check");
     try {
-      const n = await syncNow();
-      if (n === 0) Alert.alert("", L(lang, "வாட்ஸ்அப்பிலிருந்து புதிய பில் இல்லை.", "No new bills from WhatsApp."));
+      const { bills: n, spends: s } = await syncNow();
+      if (n + s === 0) Alert.alert("", L(lang, "வாட்ஸ்அப்பிலிருந்து புதிய பில் இல்லை.", "No new bills from WhatsApp."));
     } catch (e) {
       Alert.alert("", (e as Error).message);
     } finally {

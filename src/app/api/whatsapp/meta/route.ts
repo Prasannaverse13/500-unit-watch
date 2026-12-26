@@ -50,7 +50,7 @@ async function handle(m: Incoming) {
   let body = hint ? `${headline}\n${hint}` : headline;
   if (bill) {
     const saved = await addToInbox(m.from, bill.meterReading && !bill.amount ? { meterReading: bill.meterReading } : { bill });
-    body = saved ? `${headline}\n\n${say(ADDED, lang)}` : `${body}\n\n${say(NOT_LINKED, lang)}`;
+    body = saved ? `${bill.oneTime && hint ? `${headline}\n${hint}` : headline}\n\n${say(ADDED, lang)}` : `${body}\n\n${say(NOT_LINKED, lang)}`;
   }
   await sendWhatsApp(m.from, { body });
 }

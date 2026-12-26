@@ -28,6 +28,7 @@ const EMPTY: Home = {
   prefs: DEFAULT_PREFS,
   chat: [],
   bills: [],
+  spends: [],
   meter: null,
   appliances: [],
   whatsapp: "",

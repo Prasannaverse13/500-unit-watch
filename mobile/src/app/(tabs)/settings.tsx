@@ -10,7 +10,15 @@ import { C, S, T } from "@/ui/theme";
 /** "Me": profile, family, reminders, language, and app info, as grouped rows. */
 export default function MeScreen() {
   const home = useHome();
-  const { lang, profile, members, prefs } = home;
+  const { lang, profile, members, prefs, sync } = home;
+  const joinedNames = (sync?.phones ?? []).map((p) => members.find((m) => m.whatsapp.replace(/\D/g, "") === p)?.name ?? `+${p}`);
+  const familySub = sync
+    ? joinedNames.length
+      ? `${L(lang, "✓ வாட்ஸ்அப் இணைந்தது", "✓ WhatsApp connected")} · ${joinedNames.join(", ")}`
+      : L(lang, "✓ வாட்ஸ்அப் இணைந்தது · இன்னும் யாரும் சேரவில்லை", "✓ WhatsApp connected · nobody joined yet")
+    : members.length
+      ? members.map((m) => m.name).join(", ")
+      : L(lang, "யாரும் சேர்க்கப்படவில்லை", "Nobody added yet");
   const top = useTopPad();
   const fmtHour = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? "AM" : "PM"}`;
 
@@ -32,7 +40,7 @@ export default function MeScreen() {
         </Card>
 
         <Card style={{ paddingVertical: 6 }}>
-          <Row icon="person.2.fill" title={L(lang, "குடும்பம், வாட்ஸ்அப்", "Family & WhatsApp")} subtitle={members.length ? members.map((m) => m.name).join(", ") : L(lang, "யாரும் சேர்க்கப்படவில்லை", "Nobody added yet")} onPress={() => router.push("/family")} />
+          <Row icon="person.2.fill" title={L(lang, "குடும்பம், வாட்ஸ்அப்", "Family & WhatsApp")} subtitle={familySub} onPress={() => router.push("/family")} />
           <Divider />
           <Row icon="bell.fill" title={L(lang, "நினைவூட்டல்கள்", "Reminders")} subtitle={L(lang, `${fmtHour(prefs.reminderHour)}, ${prefs.daysBefore} நாள் முன்`, `${fmtHour(prefs.reminderHour)}, ${prefs.daysBefore} day${prefs.daysBefore > 1 ? "s" : ""} before`)} onPress={() => router.push("/reminders")} />
           <Divider />

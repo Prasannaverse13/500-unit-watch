@@ -49,6 +49,9 @@ export type Bill = {
   needsReview?: boolean;
 };
 
+/** A one-off payment (restaurant, shop, fuel): kept apart from bills, never due again. */
+export type Spend = { id: string; name: string; amount: number; date: string; source: "whatsapp" | "typed" };
+
 export type Member = { id: string; name: string; whatsapp: string; lang: Lang; relation: "self" | "parent" | "family" };
 
 /** What the family did about a trap. Done traps count toward "saved with Kaval". */
@@ -91,6 +94,8 @@ export type Home = {
   prefs: Prefs;
   chat: ChatMsg[];
   bills: Bill[];
+  /** one-time receipts, newest last */
+  spends: Spend[];
   /** electricity meter cycle for the 500-unit cliff */
   meter: Cycle | null;
   appliances: string[];

@@ -30,6 +30,10 @@ export type CleanBill = {
   lateFee?: number;
   units?: number | null;
   meterReading?: number | null;
+  /** a one-off receipt (restaurant, shop, fuel, medicine): spent once, never due again */
+  oneTime?: boolean;
+  /** when a one-off receipt was paid, YYYY-MM-DD */
+  paidOn?: string;
 };
 
 const num = (v: unknown) => {
@@ -59,7 +63,11 @@ export function cleanBill(raw: Record<string, unknown> | null | undefined): Clea
   // even when the plan renews; streaming and music always are.
   const subscription =
     category === "ott" || category === "music" ? true : category && category !== "other" ? false : typeof r.subscription === "boolean" ? r.subscription : undefined;
+  // Only an "other" purchase can be a one-off: a phone, power or card bill always comes back.
+  const oneTime = (r.oneTime ?? r.one_time) === true && (!category || category === "other") && !subscription;
   return {
+    oneTime: oneTime || undefined,
+    paidOn: oneTime ? cleanDate(r.paidOn ?? r.receipt_date) : undefined,
     name: typeof r.name === "string" && r.name.trim() ? r.name.trim().slice(0, 60) : undefined,
     category,
     amount: num(r.amount),
