@@ -1,4 +1,4 @@
-import { fromBcp } from "@/lib/langs";
+import { fromBcp, scriptLang } from "@/lib/langs";
 import { pick } from "@/lib/tr";
 import type { Lang , ChatMsg } from "@/lib/types";
 import { useRef, useState, type ComponentRef } from "react";
@@ -161,8 +161,8 @@ function Bubble({ m, lang }: { m: ChatMsg; lang: Lang }) {
           onPress={async () => {
             tap();
             setSpeaking(true);
-            const ta = /[\u0B80-\u0BFF]/.test(m.text);
-            await say(m.text, ta ? "ta" : "en").catch(() => {});
+            // Read it in the language it was written in (any of the 11), not just Tamil or English.
+            await say(m.text, scriptLang(m.text) ?? (/[a-z]{3,}/i.test(m.text) ? "en" : lang)).catch(() => {});
             setSpeaking(false);
           }}
           style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 }}>
