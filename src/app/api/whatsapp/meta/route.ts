@@ -11,7 +11,7 @@ import { metaMedia, sendWhatsApp, validMetaSignature, voiceLink } from "@/lib/wh
 // GET: the one-time webhook check (hub.verify_token must equal WHATSAPP_VERIFY_TOKEN).
 // POST:
 // - "KAVAL ABC234" (the code from the app) → join this number to that household.
-// - a photo of a bill or meter → Document AI → reply, and save it for the app if joined.
+// - a photo or PDF of a bill, or a meter photo → Document AI → reply, and save it for the app if joined.
 // - a voice note → Saaras: a bill said aloud goes to the app; a question gets a text + Bulbul voice answer.
 // - anything else → help text.
 // Meta wants a fast 200, so the reply is sent after the response with after().
@@ -23,7 +23,7 @@ export function GET(req: Request) {
   return ok ? new Response(q.get("hub.challenge") ?? "") : new Response("Forbidden", { status: 403 });
 }
 
-type Incoming = { from: string; type: string; text?: { body?: string }; image?: { id: string; mime_type?: string }; audio?: { id: string; mime_type?: string; voice?: boolean } };
+type Incoming = { from: string; type: string; text?: { body?: string }; image?: { id: string; mime_type?: string }; audio?: { id: string; mime_type?: string; voice?: boolean }; document?: { id: string; mime_type?: string; filename?: string } };
 
 /** The sender's language: the joined household member's, else the script they typed in, else unknown. */
 async function langFor(phone: string, text?: string): Promise<Lang | null> {
@@ -44,11 +44,15 @@ async function handle(m: Incoming, base: string) {
   }
   const lang = await langFor(m.from, text);
   if (m.type === "audio" && m.audio) return voiceNote(m.from, m.audio.id, lang, base);
-  if (m.type !== "image" || !m.image) return void (await sendWhatsApp(m.from, { body: say(HELP, lang) }));
+  // A bill arrives as a photo, or as a document: the PDF Airtel or Jio sends, or a photo sent as a file.
+  const media = m.type === "image" ? m.image : m.type === "document" ? m.document : undefined;
+  if (!media) return void (await sendWhatsApp(m.from, { body: say(HELP, lang) }));
 
-  const { blob, type } = await metaMedia(m.image.id);
-  if (!/^image\/(jpeg|png)$/.test(type)) return void (await sendWhatsApp(m.from, { body: say(HELP, lang) }));
-  const file = new File([blob], `wa.${type.endsWith("png") ? "png" : "jpg"}`, { type });
+  const { blob, type: rawType } = await metaMedia(media.id);
+  const type = rawType.split(";")[0].trim();
+  const ext = type === "application/pdf" ? "pdf" : type === "image/png" ? "png" : type === "image/tiff" ? "tiff" : "jpg";
+  if (!/^(image\/(jpeg|png|tiff)|application\/pdf)$/.test(type)) return void (await sendWhatsApp(m.from, { body: say(HELP, lang) }));
+  const file = new File([blob], `wa.${ext}`, { type });
   const { headline, hint, bill } = await readPhoto(file, lang);
 
   let body = hint ? `${headline}\n${hint}` : headline;

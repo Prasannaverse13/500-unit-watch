@@ -11,7 +11,8 @@ export class UnreadableError extends Error {}
  * return the parsed result plus per-field confidence.
  */
 export async function extract<T>(file: File, schema: object, instructions: string) {
-  if (!/^image\/(jpeg|png)$/.test(file.type)) throw new UnreadableError("Please upload a JPEG or PNG photo.");
+  // Bills often arrive as PDFs (Airtel, Jio, banks email them): Document AI reads those too.
+  if (!/^(image\/(jpeg|png|tiff)|application\/pdf)$/.test(file.type)) throw new UnreadableError("Please send a photo (JPEG or PNG) or a PDF.");
   const client = sarvam();
   const job = await client.docAi.extract({
     file: [{ data: Buffer.from(await file.arrayBuffer()), filename: file.name || "photo.jpg", contentType: file.type }],

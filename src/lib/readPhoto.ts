@@ -15,8 +15,8 @@ type Msg = { ta: string; en: string };
 export const say = (m: Msg, lang: Lang | null) => (lang ? pick(m, lang) : `${m.ta}\n\n${m.en}`);
 
 export const HELP: Msg = {
-  ta: "வணக்கம்! நான் காவல் 🛡️\n📷 பில், SMS அல்லது மின் மீட்டரின் புகைப்படத்தை அனுப்புங்கள்.\n🎙 அல்லது குரல் பதிவில் சொல்லுங்கள்: \"ஏர்டெல் பில் 499, 5ஆம் தேதி\" அல்லது \"அடுத்து எந்த பில் கட்டணும்?\"",
-  en: "Hi! I'm Kaval 🛡️\n📷 Send a photo of any bill, payment SMS or your electricity meter.\n🎙 Or send a voice note: \"Airtel bill 499, due on the 5th\" or \"Which bill is due next?\"",
+  ta: "வணக்கம்! நான் காவல் 🛡️\n📷 பில்லின் புகைப்படம் அல்லது PDF, SMS, அல்லது மின் மீட்டரின் புகைப்படத்தை அனுப்புங்கள்.\n🎙 அல்லது குரல் பதிவில் சொல்லுங்கள்: \"ஏர்டெல் பில் 499, 5ஆம் தேதி\" அல்லது \"அடுத்து எந்த பில் கட்டணும்?\"",
+  en: "Hi! I'm Kaval 🛡️\n📷 Send a photo or PDF of any bill, a payment SMS or your electricity meter.\n🎙 Or send a voice note: \"Airtel bill 499, due on the 5th\" or \"Which bill is due next?\"",
 };
 export const ADDED: Msg = { ta: "📲 காவல் ஆப்பில் சேர்க்கப்பட்டது.", en: "📲 Added to your Kaval app." };
 export const LINKED: Msg = {
@@ -61,7 +61,7 @@ export async function readPhoto(file: File, lang: Lang | null): Promise<{ headli
           receipt_date: { type: "string", description: "For a one-off receipt: the date it was paid, YYYY-MM-DD." },
         },
       },
-      "An Indian household bill, payment SMS, subscription screenshot, or an electricity meter display.",
+      "An Indian household bill (photo or PDF statement; for a multi-page PDF use the bill summary on the first pages), payment SMS, subscription screenshot, or an electricity meter display.",
     );
     const b = cleanBill(result);
     if (b.meterReading && !b.amount) {
