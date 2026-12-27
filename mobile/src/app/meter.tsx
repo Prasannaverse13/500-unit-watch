@@ -1,3 +1,4 @@
+import { fromBcp } from "@/lib/langs";
 import { L } from "@/lib/tr";
 import type { Lang } from "@/lib/types";
 import * as ImagePicker from "expo-image-picker";
@@ -81,7 +82,7 @@ export default function MeterScreen() {
 
   const sayReading = async () => {
     try {
-      if (!voice.recording) {
+      if (!voice.isActive()) {
         await voice.start();
         return setRecFor("reading");
       }
@@ -102,7 +103,7 @@ export default function MeterScreen() {
 
   const ask = async () => {
     try {
-      if (!voice.recording) {
+      if (!voice.isActive()) {
         await voice.start();
         return setRecFor("ask");
       }
@@ -114,7 +115,7 @@ export default function MeterScreen() {
       const r = await api.listen(uri, "question", { cycle: meter, bills: home.bills, lang });
       if (r.answer) {
         Alert.alert(r.transcript, r.answer);
-        await say(r.answer, r.lang === "en-IN" ? "en" : "ta");
+        await say(r.answer, fromBcp(r.lang, lang));
       }
     } catch (e) {
       fail(e);

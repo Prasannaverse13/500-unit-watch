@@ -1,6 +1,7 @@
 import { bcp } from "./langs";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
+import { useSyncExternalStore } from "react";
 
 import type { Cycle } from "./forecast";
 import type { Bill, Home, Lang } from "./types";
@@ -119,19 +120,73 @@ export const api = {
 };
 
 
+// One voice at a time. Every say() takes a turn number; a newer say() or a
+// stop cancels the older one, even while its audio is still downloading,
+// so tapping Listen twice can never queue the same sentence again.
 let player: AudioPlayer | null = null;
+let turn = 0;
+let finish: (() => void) | null = null;
+let speaking = false;
+const listeners = new Set<() => void>();
+const setSpeaking = (v: boolean) => {
+  speaking = v;
+  listeners.forEach((l) => l());
+};
 
-/** Speak with Sarvam Bulbul: fetch mp3, write it to the cache, play it. */
-export async function say(text: string, lang: Lang) {
-  const { audio } = await api.speak(text, lang);
-  const file = new File(Paths.cache, `say-${Date.now()}.mp3`);
-  file.create();
-  await file.write(audio, { encoding: "base64" });
-  player?.remove();
-  player = createAudioPlayer({ uri: file.uri });
-  player.play();
+function release() {
+  const p = player;
+  player = null;
+  if (p) {
+    try {
+      p.pause();
+      p.remove();
+    } catch {}
+  }
+  finish?.();
+  finish = null;
 }
 
+/** Speak with Sarvam Bulbul. Resolves when the voice finishes or is stopped. */
+export async function say(text: string, lang: Lang) {
+  const mine = ++turn;
+  release();
+  setSpeaking(true);
+  try {
+    const { audio } = await api.speak(text, lang);
+    if (mine !== turn) return;
+    const file = new File(Paths.cache, `say-${Date.now()}.mp3`);
+    file.create();
+    await file.write(audio, { encoding: "base64" });
+    if (mine !== turn) return;
+    const p = createAudioPlayer({ uri: file.uri });
+    p.loop = false;
+    player = p;
+    await new Promise<void>((resolve) => {
+      finish = resolve;
+      p.addListener("playbackStatusUpdate", (s) => {
+        if (s.didJustFinish && player === p) release();
+      });
+      p.play();
+    });
+  } finally {
+    if (mine === turn) setSpeaking(false);
+  }
+}
+
+/** Stop the voice now (the Stop button, or before the mic starts). */
 export function stopSpeaking() {
-  player?.pause();
+  turn++;
+  release();
+  setSpeaking(false);
+}
+
+/** true while Kaval is fetching or playing a voice. */
+export function useSpeaking() {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => speaking,
+  );
 }

@@ -6,7 +6,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, Tex
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SymbolView } from "expo-symbols";
 
-import { api, say } from "@/lib/api";
+import { api, say, stopSpeaking, useSpeaking } from "@/lib/api";
 import { setHome, useHome } from "@/lib/store";
 
 import { useVoice } from "@/lib/useVoice";
@@ -60,15 +60,16 @@ export default function AskScreen() {
 
   const mic = async () => {
     try {
-      if (!voice.recording) return await voice.start();
+      if (!voice.isActive()) return await voice.start();
       const uri = await voice.stop();
-      if (!uri) return;
+      if (!uri) return Alert.alert("", L(lang, "மைக்கைத் தட்டி, பேசி, மீண்டும் தட்டுங்கள்.", "Tap the mic, speak, then tap it again."));
       setBusy(true);
       const r = await api.listen(uri, "question", { cycle: home.meter, bills: home.bills, lang });
       if (r.transcript) push({ role: "user", text: r.transcript, voice: true });
       if (r.answer) await reply(r.answer, fromBcp(r.lang, lang), true);
     } catch (e) {
-      Alert.alert("", (e as Error).message === "mic_denied" ? L(lang, "மைக் அனுமதி தேவை.", "Microphone permission is needed.") : (e as Error).message);
+      const msg = (e as Error).message;
+      Alert.alert("", msg === "mic_denied" ? L(lang, "மைக் அனுமதி தேவை. Settings → Expo Go → Microphone இயக்குங்கள்.", "Microphone permission is needed. Turn it on in Settings → Expo Go → Microphone.") : msg);
     } finally {
       setBusy(false);
     }
@@ -148,6 +149,7 @@ export default function AskScreen() {
 function Bubble({ m, lang }: { m: ChatMsg; lang: Lang }) {
   const mine = m.role === "user";
   const [speaking, setSpeaking] = useState(false);
+  const voiceOn = useSpeaking();
   return (
     <View style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "86%", gap: 6 }}>
       <View style={{ backgroundColor: mine ? C.text : C.card, borderRadius: R.card, borderBottomRightRadius: mine ? 6 : R.card, borderBottomLeftRadius: mine ? R.card : 6, paddingHorizontal: 16, paddingVertical: 12 }}>
@@ -160,14 +162,15 @@ function Bubble({ m, lang }: { m: ChatMsg; lang: Lang }) {
         <Pressable
           onPress={async () => {
             tap();
+            if (speaking && voiceOn) return stopSpeaking();
             setSpeaking(true);
             // Read it in the language it was written in (any of the 11), not just Tamil or English.
             await say(m.text, scriptLang(m.text) ?? (/[a-z]{3,}/i.test(m.text) ? "en" : lang)).catch(() => {});
             setSpeaking(false);
           }}
           style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 }}>
-          <SymbolView name={sym("speaker.wave.2.fill")} tintColor={C.muted} size={14} fallback={null} />
-          <Text style={T.small}>{speaking ? "…" : L(lang, "கேளுங்கள்", "Listen")}</Text>
+          <SymbolView name={sym(speaking ? "stop.fill" : "speaker.wave.2.fill")} tintColor={C.muted} size={14} fallback={null} />
+          <Text style={T.small}>{speaking ? L(lang, "நிறுத்து", "Stop") : L(lang, "கேளுங்கள்", "Listen")}</Text>
         </Pressable>
       ) : null}
     </View>

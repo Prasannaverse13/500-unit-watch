@@ -2,15 +2,18 @@ import { L } from "@/lib/tr";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo } from "react";
-import { Alert, AppState, Platform } from "react-native";
+import { Alert, AppState, Platform, Pressable, Text } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SymbolView } from "expo-symbols";
 
-import { api } from "@/lib/api";
+import { api, stopSpeaking, useSpeaking } from "@/lib/api";
 import { today } from "@/lib/dates";
 import { digestSpeech, digestText } from "@/lib/digest";
 import { scheduleReminders } from "@/lib/reminders";
 import { getHome, sampleHome, setHome, useHome } from "@/lib/store";
 import { syncNow } from "@/lib/sync";
 import { activeTraps } from "@/lib/traps";
+import { sym } from "@/ui/icons";
 import { C } from "@/ui/theme";
 
 const getHomeLang = () => getHome().lang;
@@ -110,6 +113,25 @@ export default function RootLayout() {
         <Stack.Screen name="reminders" options={{ title: "", headerTransparent: true }} />
         <Stack.Screen name="about" options={{ title: "", headerTransparent: true }} />
       </Stack>
+      <StopVoice />
     </ThemeProvider>
+  );
+}
+
+/** Shown on every screen while Kaval is talking: one tap silences it. */
+function StopVoice() {
+  const on = useSpeaking();
+  const insets = useSafeAreaInsets();
+  const lang = useHome().lang;
+  if (!on) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={L(lang, "குரலை நிறுத்து", "Stop voice")}
+      onPress={stopSpeaking}
+      style={{ position: "absolute", top: insets.top + 6, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: C.text, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 }}>
+      <SymbolView name={sym("stop.fill")} tintColor={C.bg} size={16} fallback={<Text style={{ color: C.bg }}>■</Text>} />
+      <Text style={{ color: C.bg, fontSize: 16, fontWeight: "600" }}>{L(lang, "குரலை நிறுத்து", "Stop voice")}</Text>
+    </Pressable>
   );
 }
