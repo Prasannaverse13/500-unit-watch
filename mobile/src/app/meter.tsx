@@ -82,7 +82,8 @@ export default function MeterScreen() {
 
   const sayReading = async () => {
     try {
-      if (!voice.isActive()) {
+      if (voice.phaseNow() === "starting") return;
+      if (voice.phaseNow() === "idle") {
         await voice.start();
         return setRecFor("reading");
       }
@@ -103,7 +104,8 @@ export default function MeterScreen() {
 
   const ask = async () => {
     try {
-      if (!voice.isActive()) {
+      if (voice.phaseNow() === "starting") return;
+      if (voice.phaseNow() === "idle") {
         await voice.start();
         return setRecFor("ask");
       }

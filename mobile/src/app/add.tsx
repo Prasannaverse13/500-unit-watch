@@ -80,7 +80,8 @@ export default function AddSheet() {
 
   const toggleVoice = async () => {
     try {
-      if (!voice.isActive()) return await voice.start();
+      if (voice.phaseNow() === "starting") return;
+      if (voice.phaseNow() === "idle") return await voice.start();
       const uri = await voice.stop();
       if (!uri) return;
       setBusy("voice");

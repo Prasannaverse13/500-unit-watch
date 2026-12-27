@@ -2,14 +2,17 @@ import { after } from "next/server";
 
 import { addToInbox, digits, householdFor, linkPhone } from "@/lib/household";
 import { type Lang, scriptLang } from "@/lib/lang";
-import { ADDED, BAD_CODE, HELP, LINKED, NOT_LINKED, readPhoto, say } from "@/lib/readPhoto";
-import { metaMedia, sendWhatsApp, validMetaSignature } from "@/lib/whatsapp";
+import { bcp } from "@/lib/lang";
+import { ADDED, BAD_CODE, FAILED, HELP, LINKED, NOT_LINKED, SPEND, readPhoto, say } from "@/lib/readPhoto";
+import { readVoiceNote } from "@/lib/voiceNote";
+import { metaMedia, sendWhatsApp, validMetaSignature, voiceLink } from "@/lib/whatsapp";
 
 // Meta's WhatsApp Cloud API calls this when someone messages the Kaval number.
 // GET: the one-time webhook check (hub.verify_token must equal WHATSAPP_VERIFY_TOKEN).
 // POST:
 // - "KAVAL ABC234" (the code from the app) → join this number to that household.
 // - a photo of a bill or meter → Document AI → reply, and save it for the app if joined.
+// - a voice note → Saaras: a bill said aloud goes to the app; a question gets a text + Bulbul voice answer.
 // - anything else → help text.
 // Meta wants a fast 200, so the reply is sent after the response with after().
 export const maxDuration = 60;
@@ -20,7 +23,7 @@ export function GET(req: Request) {
   return ok ? new Response(q.get("hub.challenge") ?? "") : new Response("Forbidden", { status: 403 });
 }
 
-type Incoming = { from: string; type: string; text?: { body?: string }; image?: { id: string; mime_type?: string } };
+type Incoming = { from: string; type: string; text?: { body?: string }; image?: { id: string; mime_type?: string }; audio?: { id: string; mime_type?: string; voice?: boolean } };
 
 /** The sender's language: the joined household member's, else the script they typed in, else unknown. */
 async function langFor(phone: string, text?: string): Promise<Lang | null> {
@@ -32,7 +35,7 @@ async function langFor(phone: string, text?: string): Promise<Lang | null> {
   return text ? scriptLang(text) : null;
 }
 
-async function handle(m: Incoming) {
+async function handle(m: Incoming, base: string) {
   const text = m.type === "text" ? m.text?.body?.trim() : undefined;
   const code = text?.match(/^kaval\s*[:#-]?\s*([a-z0-9]{6})$/i)?.[1];
   if (code) {
@@ -40,6 +43,7 @@ async function handle(m: Incoming) {
     return void (await sendWhatsApp(m.from, { body: say(h ? LINKED : BAD_CODE, await langFor(m.from)) }));
   }
   const lang = await langFor(m.from, text);
+  if (m.type === "audio" && m.audio) return voiceNote(m.from, m.audio.id, lang, base);
   if (m.type !== "image" || !m.image) return void (await sendWhatsApp(m.from, { body: say(HELP, lang) }));
 
   const { blob, type } = await metaMedia(m.image.id);
@@ -55,6 +59,34 @@ async function handle(m: Incoming) {
   await sendWhatsApp(m.from, { body });
 }
 
+/** A voice note: Saaras → a bill for the app, or a spoken answer from the family's bills. */
+async function voiceNote(from: string, mediaId: string, lang: Lang | null, base: string) {
+  try {
+    const { blob, type } = await metaMedia(mediaId);
+    const h = await householdFor(from);
+    const note = await readVoiceNote(new File([blob], "wa-voice.ogg", { type: type || "audio/ogg" }), h?.home ?? null, lang ?? "ta");
+    const l = lang ?? note.lang;
+    const heard = `🎙 “${note.transcript.slice(0, 300)}”`;
+    if (note.kind === "empty") {
+      return void (await sendWhatsApp(from, { body: say({ ta: "குரல் தெளிவாகக் கேட்கவில்லை. மீண்டும் சொல்லுங்கள்.", en: "I couldn't hear that clearly. Please say it again." }, l) }));
+    }
+    if (note.kind === "bill") {
+      const b = note.bill;
+      const amt = b.amount ? ` ₹${Math.round(b.amount).toLocaleString("en-IN")}` : "";
+      const due = !b.oneTime && b.nextDue ? ` · ${b.nextDue}` : "";
+      const line = `${b.name ?? "Bill"}${amt}${due} ✅${b.oneTime ? `\n${say(SPEND, l)}` : ""}`;
+      const saved = await addToInbox(from, { bill: b });
+      return void (await sendWhatsApp(from, { body: `${heard}\n\n${line}\n\n${say(saved ? ADDED : NOT_LINKED, l)}` }));
+    }
+    // Answer in the language they spoke in.
+    await sendWhatsApp(from, { body: `${heard}\n\n${note.answer}${h ? "" : `\n\n${say(NOT_LINKED, l)}`}` });
+    await sendWhatsApp(from, { mediaUrl: voiceLink(base, note.answer, bcp(note.lang)) }).catch((e) => console.error("[whatsapp voice reply]", e));
+  } catch (e) {
+    console.error("[whatsapp voice note]", e);
+    await sendWhatsApp(from, { body: say(FAILED, lang) });
+  }
+}
+
 export async function POST(req: Request) {
   const raw = await req.text();
   if (!validMetaSignature(raw, req.headers.get("x-hub-signature-256"))) return new Response("Forbidden", { status: 403 });
@@ -67,11 +99,12 @@ export async function POST(req: Request) {
     return new Response("Bad request", { status: 400 });
   }
 
+  const origin = new URL(req.url).origin;
   // Delivery receipts and status updates carry no messages: nothing to do.
   for (const m of messages) {
     after(async () => {
       try {
-        await handle(m);
+        await handle(m, origin);
       } catch (e) {
         console.error("[whatsapp meta]", e);
       }

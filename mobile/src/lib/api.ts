@@ -1,7 +1,8 @@
 import { bcp } from "./langs";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
-import { File, Paths } from "expo-file-system";
+import { File, Paths, UploadType } from "expo-file-system";
 import { useSyncExternalStore } from "react";
+import { Platform } from "react-native";
 
 import type { Cycle } from "./forecast";
 import type { Bill, Home, Lang } from "./types";
@@ -81,7 +82,34 @@ export const api = {
     return call<{ bill: ExtractedBill }>("/api/extract-bill", { method: "POST", body: fd });
   },
 
-  listen(uri: string, kind: "reading" | "bill" | "question", context?: { cycle?: Cycle | null; bills?: Bill[]; lang?: Lang }) {
+  async listen(uri: string, kind: "reading" | "bill" | "question", context?: { cycle?: Cycle | null; bills?: Bill[]; lang?: Lang }) {
+    type Heard = { transcript: string; reading?: number | null; answer?: string; lang?: string; bill?: ExtractedBill };
+    const params: Record<string, string> = { kind };
+    if (context?.cycle) params.cycle = JSON.stringify(context.cycle);
+    if (context?.bills) params.bills = JSON.stringify(context.bills.map(({ name, category, amount, cycle, nextDue, subscription, lastUsed, trial, lateFee }) => ({ name, category, amount, cycle, nextDue, subscription, lastUsed, trial, lateFee })));
+    if (context?.lang) params.lang = context.lang;
+
+    // iPhone recordings go up through the native uploader: React Native's
+    // fetch could not read the recorder's file and failed as "offline".
+    if (Platform.OS !== "web") {
+      const file = new File(uri);
+      if (!file.exists || !file.size) throw new ApiError("The recording was empty. Tap the mic, speak, then tap it again.", "no_audio");
+      let res: { status: number; body: string } | null = null;
+      try {
+        res = await file.upload(`${API_URL}/api/listen`, { uploadType: UploadType.MULTIPART, fieldName: "audio", mimeType: audioType(uri), parameters: params });
+      } catch {
+        res = null; // fall back to fetch below
+      }
+      if (res) {
+        let body: Heard & { error?: string; code?: string } = { transcript: "" };
+        try {
+          body = JSON.parse(res.body);
+        } catch {}
+        if (res.status < 200 || res.status >= 300) throw new ApiError(body.error ?? `Request failed (${res.status})`, body.code);
+        return body as Heard;
+      }
+    }
+
     const fd = new FormData();
     fd.append("audio", fileField(uri, `voice${uri.slice(uri.lastIndexOf("."))}`, audioType(uri)));
     fd.append("kind", kind);

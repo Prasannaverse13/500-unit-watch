@@ -60,12 +60,14 @@ export default function AskScreen() {
 
   const mic = async () => {
     try {
-      if (!voice.isActive()) return await voice.start();
+      if (voice.phaseNow() === "starting") return;
+      if (voice.phaseNow() === "idle") return await voice.start();
       const uri = await voice.stop();
       if (!uri) return Alert.alert("", L(lang, "மைக்கைத் தட்டி, பேசி, மீண்டும் தட்டுங்கள்.", "Tap the mic, speak, then tap it again."));
       setBusy(true);
       const r = await api.listen(uri, "question", { cycle: home.meter, bills: home.bills, lang });
-      if (r.transcript) push({ role: "user", text: r.transcript, voice: true });
+      if (!r.transcript?.trim()) return Alert.alert("", L(lang, "எதுவும் கேட்கவில்லை. மைக்கைத் தட்டி, சத்தமாகப் பேசி, மீண்டும் தட்டுங்கள்.", "I didn't hear anything. Tap the mic, speak clearly, then tap it again."));
+      push({ role: "user", text: r.transcript, voice: true });
       if (r.answer) await reply(r.answer, fromBcp(r.lang, lang), true);
     } catch (e) {
       const msg = (e as Error).message;

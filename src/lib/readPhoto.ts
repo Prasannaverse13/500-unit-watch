@@ -15,8 +15,8 @@ type Msg = { ta: string; en: string };
 export const say = (m: Msg, lang: Lang | null) => (lang ? pick(m, lang) : `${m.ta}\n\n${m.en}`);
 
 export const HELP: Msg = {
-  ta: "வணக்கம்! நான் காவல் 🛡️\nபில், SMS அல்லது மின் மீட்டரின் புகைப்படத்தை அனுப்புங்கள். நான் படித்துச் சொல்கிறேன்.",
-  en: "Hi! I'm Kaval 🛡️\nSend a photo of any bill, payment SMS or your electricity meter and I'll read it for you.",
+  ta: "வணக்கம்! நான் காவல் 🛡️\n📷 பில், SMS அல்லது மின் மீட்டரின் புகைப்படத்தை அனுப்புங்கள்.\n🎙 அல்லது குரல் பதிவில் சொல்லுங்கள்: \"ஏர்டெல் பில் 499, 5ஆம் தேதி\" அல்லது \"அடுத்து எந்த பில் கட்டணும்?\"",
+  en: "Hi! I'm Kaval 🛡️\n📷 Send a photo of any bill, payment SMS or your electricity meter.\n🎙 Or send a voice note: \"Airtel bill 499, due on the 5th\" or \"Which bill is due next?\"",
 };
 export const ADDED: Msg = { ta: "📲 காவல் ஆப்பில் சேர்க்கப்பட்டது.", en: "📲 Added to your Kaval app." };
 export const LINKED: Msg = {
@@ -33,8 +33,8 @@ export const NOT_LINKED: Msg = {
 };
 const UNCLEAR: Msg = { ta: "புகைப்படம் தெளிவாக இல்லை. மீண்டும் அனுப்புங்கள்.", en: "I couldn't read that. Please send a clearer photo." };
 const UNREADABLE: Msg = { ta: "புகைப்படத்தைப் படிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.", en: "Couldn't read the photo. Please try again." };
-const FAILED: Msg = { ta: "ஏதோ தவறு நடந்தது. சிறிது நேரம் கழித்து முயலுங்கள்.", en: "Something went wrong. Please try again soon." };
-const SPEND: Msg = { ta: "ஒரு முறை செலவாகச் சேமித்தோம், மாதப் பில் அல்ல.", en: "Saved as a one-time spend, not a monthly bill." };
+export const FAILED: Msg = { ta: "ஏதோ தவறு நடந்தது. சிறிது நேரம் கழித்து முயலுங்கள்.", en: "Something went wrong. Please try again soon." };
+export const SPEND: Msg = { ta: "ஒரு முறை செலவாகச் சேமித்தோம், மாதப் பில் அல்ல.", en: "Saved as a one-time spend, not a monthly bill." };
 const REMIND: Msg = { ta: "காவல் ஆப்பில் சேர்த்தால், கட்ட வேண்டிய நாளுக்கு முன் நினைவூட்டுவோம்.", en: "Add it in Kaval and we'll remind you before it's due." };
 
 /**
