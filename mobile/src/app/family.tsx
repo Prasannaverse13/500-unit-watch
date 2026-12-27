@@ -144,6 +144,8 @@ export default function FamilyScreen() {
           )}
         </Card>
 
+        {sync?.kaval ? <SendGuide lang={lang} kaval={sync.kaval} /> : null}
+
         {members.map((m) => (
           <Card key={m.id} style={{ gap: 10 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -215,5 +217,51 @@ export default function FamilyScreen() {
         </Card>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/**
+ * From the stranger test: a first-time user didn't know what she could send,
+ * or how to attach the PDF Airtel sends. Three ways, each with the exact taps.
+ */
+function SendGuide({ lang, kaval }: { lang: Lang; kaval: string }) {
+  const ways = [
+    {
+      icon: "📷",
+      title: L(lang, "பில்லின் புகைப்படம்", "A photo of the bill"),
+      how: L(lang, "சாட்டில் 📷 கேமராவைத் தட்டி, பில்லைப் படம் எடுத்து அனுப்புங்கள்.", "In the chat, tap 📷 Camera, take a photo of the bill and send it."),
+    },
+    {
+      icon: "📄",
+      title: L(lang, "PDF பில் (Airtel, Jio, வங்கி)", "A PDF bill (Airtel, Jio, bank)"),
+      how: L(lang, "சாட்டில் + தட்டி → Document → PDF-ஐத் தேர்ந்தெடுத்து அனுப்புங்கள்.", "In the chat, tap + → Document → pick the PDF and send it."),
+    },
+    {
+      icon: "🎙",
+      title: L(lang, "குரல் பதிவு", "A voice note"),
+      how: L(lang, "மைக்கை அழுத்திப் பிடித்துச் சொல்லுங்கள்: \"ஏர்டெல் பில் 499, 5ஆம் தேதி\". கேள்வியும் கேட்கலாம்.", "Hold the mic and say: \"Airtel bill 499, due on the 5th\". You can ask a question too."),
+    },
+  ];
+  return (
+    <Card style={{ gap: 14 }}>
+      <Eyebrow>{L(lang, "காவலுக்கு பில் அனுப்புவது எப்படி", "How to send a bill to Kaval")}</Eyebrow>
+      {ways.map((w, i) => (
+        <View key={w.icon} style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 22 }}>{w.icon}</Text>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={T.label}>
+              {i + 1}. {w.title}
+            </Text>
+            <Text style={T.small}>{w.how}</Text>
+          </View>
+        </View>
+      ))}
+      <Text style={[T.small, { color: C.faint }]}>
+        {L(lang, "காவல் படித்து, இந்த ஆப்பில் தானாகச் சேர்க்கும். ஒரு முறை செலவுகள் (உணவகம், கடை) தனியாகச் சேமிக்கப்படும்.", "Kaval reads it and adds it to this app by itself. One-off spends (restaurant, shop) are kept separately.")}
+      </Text>
+      <Button kind="primary" icon="message.fill" label={L(lang, "காவல் சாட்டைத் திற", "Open the Kaval chat")} onPress={() => Linking.openURL(`https://wa.me/${kaval}`)} style={{ minHeight: 50 }} />
+    </Card>
   );
 }
