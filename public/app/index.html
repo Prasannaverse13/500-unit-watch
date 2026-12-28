@@ -5,6 +5,23 @@
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>Kaval</title>
+    <!-- kaval-shell -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Kaval" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="apple-touch-icon" href="/try/apple-touch-icon.png" />
+    <link rel="manifest" href="/try/manifest.webmanifest" />
+    <style>html,body{background:#000}</style>
+    <script>
+      (function () {
+        var full = /[?&]full=1/.test(location.search) || navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+        if (!full && window.top === window && matchMedia("(min-width: 900px)").matches)
+          location.replace("/try?p=" + encodeURIComponent(location.pathname + location.search));
+      })();
+    </script>
+
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */

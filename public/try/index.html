@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Try Kaval</title>
+<meta name="description" content="Kaval guards every household bill, in 11 Indian languages, with voice. Try it in your browser." />
+<link rel="icon" href="/app/favicon.ico" />
+<link rel="apple-touch-icon" href="/try/apple-touch-icon.png" />
+<meta name="theme-color" content="#000000" />
+<script>
+  // On a phone, skip the frame and open the app itself.
+  if (!matchMedia("(min-width: 900px)").matches) location.replace("/app");
+</script>
+<style>
+  :root { --bg:#000; --card:#151515; --line:#2C2C2C; --text:#F2F2F2; --muted:#9C9C9C; --yellow:#FFF313; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { min-height: 100%; display: flex; align-items: center; justify-content: center; gap: 72px; padding: 24px 40px; }
+  .side { width: 400px; flex: none; }
+  .dots { display: grid; grid-template-columns: repeat(4, 12px); gap: 7px; margin-bottom: 18px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--text); }
+  .dots i.o { background: none; border: 1.5px solid var(--text); }
+  .dots i.y { background: var(--yellow); }
+  .brand { font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: .02em; margin: 0 0 10px; }
+  h1 { font-size: 44px; line-height: 1.05; margin: 0 0 14px; letter-spacing: -.02em; text-wrap: balance; }
+  p.lead { color: var(--muted); font-size: 16px; line-height: 1.5; margin: 0 0 28px; text-wrap: pretty; }
+  ol { list-style: none; padding: 0; margin: 0 0 28px; counter-reset: s; }
+  ol li { counter-increment: s; display: flex; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.45; margin-bottom: 12px; }
+  ol li::before { content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--yellow); color: #000;
+    font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; transform: translateY(-1px); }
+  ol b { font-weight: 650; }
+  .qr { display: flex; gap: 16px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+  .qr img { width: 104px; height: 104px; border-radius: 10px; background: #fff; padding: 6px; flex: none; }
+  .qr div { font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .qr strong { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+  .small { margin-top: 18px; font-size: 13px; color: var(--muted); }
+  .small a { color: var(--text); }
+  .phone { flex: none; width: 414px; height: min(868px, calc(100vh - 48px)); border-radius: 56px; padding: 12px;
+    background: #1b1b1b; box-shadow: 0 0 0 1.5px #3a3a3a, 0 30px 80px rgba(255,243,19,.06); position: relative; }
+  .phone::before { content: ""; position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 112px; height: 30px;
+    border-radius: 20px; background: #000; z-index: 2; pointer-events: none; }
+  .phone iframe { width: 390px; height: 100%; border: 0; border-radius: 44px; background: #000; display: block; }
+</style>
+</head>
+<body>
+<main>
+  <section class="side">
+    <div class="dots" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="y"></i>
+    </div>
+    <p class="brand">KAVAL · காவல்</p>
+    <h1>Every bill, guarded.</h1>
+    <p class="lead">Late fees, forgotten subscriptions and Tamil Nadu's 500-unit electricity jump. Kaval warns your family in their own language, by voice, before the money goes.</p>
+    <ol>
+      <li><span>Pick a language, then tap <b>Try a sample home</b>.</span></li>
+      <li><span>See what it finds on <b>Home</b> and <b>Alerts</b>.</span></li>
+      <li><span>Open <b>Ask</b>, tap the mic and say: <i>"Which subscription should I cancel?"</i></span></li>
+    </ol>
+    <div class="qr">
+      <img src="/try/qr.svg" alt="QR code for kaval-lake.vercel.app/app" />
+      <div><strong>Better on your phone</strong>Scan with the camera. On iPhone, tap Share → <b>Add to Home Screen</b> and Kaval opens like an app.</div>
+    </div>
+    <p class="small">Built with Sarvam Vision, Saaras, Sarvam 105B, Bulbul and Sarvam Translate. <a href="/app?full=1">Open full screen</a></p>
+  </section>
+  <div class="phone">
+    <iframe id="app" title="Kaval app" allow="microphone; autoplay; clipboard-write"></iframe>
+  </div>
+</main>
+<script>
+  // Open the screen the visitor asked for (only paths inside the app).
+  var p = new URLSearchParams(location.search).get("p") || "/app";
+  if (!/^\/app(\/|\?|$)/.test(p)) p = "/app";
+  document.getElementById("app").src = p;
+</script>
+</body>
+</html>

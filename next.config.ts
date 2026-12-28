@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   // served first; any other /app/... path is a screen, so it gets the app page.
   async rewrites() {
     return [
+      { source: "/try", destination: "/try/index.html" },
       { source: "/app", destination: "/app/index.html" },
       { source: "/app/:path*", destination: "/app/index.html" },
     ];

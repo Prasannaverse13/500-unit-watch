@@ -11,3 +11,4 @@ execSync("npx expo export --platform web --output-dir dist-web", {
 rmSync("public/app", { recursive: true, force: true });
 cpSync("mobile/dist-web", "public/app", { recursive: true });
 console.log("web app copied to public/app");
+await import("./web-shell.mjs");
