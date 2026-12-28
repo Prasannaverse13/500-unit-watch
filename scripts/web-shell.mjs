@@ -14,7 +14,7 @@ const tags = `${MARK}
     <meta name="theme-color" content="#000000" />
     <link rel="apple-touch-icon" href="/try/apple-touch-icon.png" />
     <link rel="manifest" href="/try/manifest.webmanifest" />
-    <style>html,body{background:#000}</style>
+    <style>html,body{background:#000}*{scrollbar-width:none}*::-webkit-scrollbar{display:none}</style>
     <script>
       (function () {
         var full = /[?&]full=1/.test(location.search) || navigator.standalone || matchMedia("(display-mode: standalone)").matches;

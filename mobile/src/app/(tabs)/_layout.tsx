@@ -1,12 +1,14 @@
 import { Redirect } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useMemo } from "react";
+import { Platform } from "react-native";
 
 import { t } from "@/lib/i18n";
 import { useHome } from "@/lib/store";
 import { activeTraps } from "@/lib/traps";
 import { L } from "@/ui/kit";
 import { C } from "@/ui/theme";
+import { WebTabs } from "@/ui/WebTabs";
 
 export default function TabsLayout() {
   const home = useHome();
@@ -14,6 +16,19 @@ export default function TabsLayout() {
   const alerts = useMemo(() => activeTraps(home).filter((x) => x.severity === "high").length, [home]);
 
   if (!home.onboarded) return <Redirect href="/onboarding" />;
+
+  if (Platform.OS === "web")
+    return (
+      <WebTabs
+        tabs={[
+          { name: "index", href: "/", label: t(lang, "home"), icon: "home" },
+          { name: "bills", href: "/bills", label: t(lang, "bills"), icon: "bills" },
+          { name: "alerts", href: "/alerts", label: L(lang, "எச்சரிக்கை", "Alerts"), icon: "alerts", badge: alerts },
+          { name: "insights", href: "/insights", label: L(lang, "கணக்கு", "Insights"), icon: "insights" },
+          { name: "settings", href: "/settings", label: L(lang, "நான்", "Me"), icon: "me" },
+        ]}
+      />
+    );
 
   return (
     <NativeTabs tintColor={C.text} iconColor={C.faint} backgroundColor={C.bg}>
