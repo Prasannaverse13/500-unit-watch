@@ -5,6 +5,14 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // The Kaval phone app also runs as a web page from another origin (Expo web),
   // so the API answers cross-origin calls. No cookies or user sessions are used.
+  // The phone app's web build lives in public/app (npm run web:build). Files are
+  // served first; any other /app/... path is a screen, so it gets the app page.
+  async rewrites() {
+    return [
+      { source: "/app", destination: "/app/index.html" },
+      { source: "/app/:path*", destination: "/app/index.html" },
+    ];
+  },
   async headers() {
     return [
       {

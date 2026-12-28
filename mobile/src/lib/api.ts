@@ -43,6 +43,19 @@ const json = (data: unknown): RequestInit => ({
 });
 
 /** React Native's FormData takes {uri, name, type} for files. */
+/**
+ * Add a picked or recorded file to a form. On a phone React Native reads the
+ * file from {uri, name, type}; in a browser the uri is a blob: or data: URL,
+ * so the real bytes are fetched and sent with their real type (webm, png...).
+ */
+async function addFile(fd: FormData, field: string, uri: string, name: string, type: string) {
+  if (Platform.OS !== "web") return fd.append(field, fileField(uri, name, type));
+  const blob = await (await fetch(uri)).blob();
+  const t = blob.type || type;
+  const ext = t.includes("png") ? "png" : t.includes("webm") ? "webm" : t.includes("mp4") ? "m4a" : t.includes("ogg") ? "ogg" : t.includes("wav") ? "wav" : name.split(".").pop();
+  fd.append(field, blob, `${name.split(".")[0]}.${ext}`);
+}
+
 function fileField(uri: string, name: string, type: string) {
   return { uri, name, type } as unknown as Blob;
 }
@@ -70,15 +83,15 @@ export const api = {
     return call<{ ok: true }>("/api/sync", { ...json({ id, secret }), method: "DELETE" });
   },
 
-  readMeter(uri: string) {
+  async readMeter(uri: string) {
     const fd = new FormData();
-    fd.append("photo", fileField(uri, "meter.jpg", "image/jpeg"));
+    await addFile(fd, "photo", uri, "meter.jpg", "image/jpeg");
     return call<{ reading: number; confidence: number | null }>("/api/read-meter", { method: "POST", body: fd });
   },
 
-  extractBill(uri: string) {
+  async extractBill(uri: string) {
     const fd = new FormData();
-    fd.append("photo", fileField(uri, "bill.jpg", "image/jpeg"));
+    await addFile(fd, "photo", uri, "bill.jpg", "image/jpeg");
     return call<{ bill: ExtractedBill }>("/api/extract-bill", { method: "POST", body: fd });
   },
 
@@ -111,7 +124,7 @@ export const api = {
     }
 
     const fd = new FormData();
-    fd.append("audio", fileField(uri, `voice${uri.slice(uri.lastIndexOf("."))}`, audioType(uri)));
+    await addFile(fd, "audio", uri, `voice${uri.lastIndexOf(".") > uri.lastIndexOf("/") ? uri.slice(uri.lastIndexOf(".")) : ".m4a"}`, audioType(uri));
     fd.append("kind", kind);
     if (context?.cycle) fd.append("cycle", JSON.stringify(context.cycle));
     if (context?.bills) fd.append("bills", JSON.stringify(context.bills.map(({ name, category, amount, cycle, nextDue, subscription, lastUsed, trial, lateFee }) => ({ name, category, amount, cycle, nextDue, subscription, lastUsed, trial, lateFee }))));
@@ -180,13 +193,18 @@ export async function say(text: string, lang: Lang) {
   release();
   setSpeaking(true);
   try {
-    const { audio } = await api.speak(text, lang);
+    const { audio, mime } = await api.speak(text, lang);
     if (mine !== turn) return;
-    const file = new File(Paths.cache, `say-${Date.now()}.mp3`);
-    file.create();
-    await file.write(audio, { encoding: "base64" });
+    // Phones play a cached file; a browser plays the audio straight from a data URL.
+    let src = `data:${mime || "audio/mpeg"};base64,${audio}`;
+    if (Platform.OS !== "web") {
+      const file = new File(Paths.cache, `say-${Date.now()}.mp3`);
+      file.create();
+      await file.write(audio, { encoding: "base64" });
+      src = file.uri;
+    }
     if (mine !== turn) return;
-    const p = createAudioPlayer({ uri: file.uri });
+    const p = createAudioPlayer({ uri: src });
     p.loop = false;
     player = p;
     await new Promise<void>((resolve) => {

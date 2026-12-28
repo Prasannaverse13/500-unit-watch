@@ -1,5 +1,6 @@
 import { kv } from "./kv";
 import { useSyncExternalStore } from "react";
+import { Platform } from "react-native";
 
 import { addDays, today } from "./dates";
 import type { Bill, Home, Lang } from "./types";
@@ -32,7 +33,8 @@ const EMPTY: Home = {
   meter: null,
   appliances: [],
   whatsapp: "",
-  lang: "ta",
+  // The phone app is made for Tamil homes first; the web demo is tried by people from all over India.
+  lang: Platform.OS === "web" ? "en" : "ta",
   notified: {},
 };
 

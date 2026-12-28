@@ -124,7 +124,7 @@ export default function Onboarding() {
           </View>
         ) : null}
 
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: 20, paddingBottom: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: 20, paddingBottom: 20, maxWidth: "100%" }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {step === "welcome" && (
             <View style={{ flex: 1, justifyContent: "space-between" }}>
               <View style={{ alignItems: "center", marginTop: 36, gap: 14 }}>
@@ -132,7 +132,7 @@ export default function Onboarding() {
                 <Text style={{ fontSize: 44, fontWeight: "700", color: C.text }}>{L(lang, "காவல்", "Kaval")}</Text>
               </View>
               <View style={{ gap: 14 }}>
-                <Text style={{ fontSize: 34, fontWeight: "700", color: C.text, lineHeight: 42 }}>{L(lang, "ஒவ்வொரு பில்லையும்\nகாக்கிறோம்.", "Every bill,\nguarded.")}</Text>
+                <Text style={{ fontSize: lang === "en" ? 34 : 30, fontWeight: "700", color: C.text, lineHeight: lang === "en" ? 42 : 40, flexShrink: 1 }}>{L(lang, "ஒவ்வொரு பில்லையும்\nகாக்கிறோம்.", "Every bill,\nguarded.")}</Text>
                 <Text style={[T.body, { color: C.muted }]}>
                   {L(lang, "தாமதக் கட்டணம், மறந்த சந்தா, 500 யூனிட் மின் கட்டண உயர்வு. பணம் போகும் முன் தமிழில் சொல்கிறோம்.", "Late fees, forgotten subscriptions, the 500-unit electricity jump. We warn you in your language before the money goes.")}
                 </Text>
