@@ -61,6 +61,60 @@ All trap rules are plain arithmetic in [`mobile/src/lib/traps.ts`](mobile/src/li
 
 Live-test note (2026-12-25): with strict `json_schema`, 105B returned placeholder text, and with reasoning on, long prompts spent the whole token budget thinking. Structured calls therefore run 105B with `reasoning_effort: null` over HTTP (`chatNoReasoning` in `src/lib/sarvam.ts`), validate the JSON, and retry once.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph F["The family"]
+        APP["<b>Kaval app</b><br/>iPhone and web<br/>trap rules run on the device"]
+        WA["<b>WhatsApp</b><br/>photo, PDF, voice note<br/>via Meta Cloud API"]
+    end
+
+    subgraph S["Kaval server: Next.js on Vercel"]
+        GATE["<b>API and webhook</b><br/>/api/*<br/>/api/whatsapp/meta"]
+        READ["<b>Read</b> bills and meters"]
+        LISTEN["<b>Listen</b> to speech"]
+        THINK["<b>Understand</b>, answer, plan"]
+        PREDICT["<b>Predict</b> the 500-unit jump"]
+        SPEAK["<b>Speak</b> alerts and answers"]
+        LANG["<b>Translate</b> app text and plans"]
+        SYNC["<b>Family sync</b><br/>and daily alerts"]
+    end
+
+    subgraph AI["Sarvam AI"]
+        VISION["<b>Vision</b> (Document AI)"]
+        SAARAS["<b>Saaras v4</b>"]
+        LLM["<b>Sarvam 105B</b>"]
+        PRISM["<b>Prism</b>"]
+        BULBUL["<b>Bulbul v4</b>"]
+        TRANSLATE["<b>Translate</b>"]
+    end
+
+    REDIS[("<b>Upstash Redis</b><br/>connected families")]
+
+    APP <--> GATE
+    WA <--> GATE
+    GATE --> READ --> VISION
+    GATE --> LISTEN --> SAARAS
+    GATE --> THINK --> LLM
+    GATE --> PREDICT --> PRISM
+    GATE --> SPEAK --> BULBUL
+    GATE --> LANG --> TRANSLATE
+    GATE --> SYNC <--> REDIS
+
+    classDef sarvam fill:#FFF313,stroke:#000,color:#000
+    classDef kaval fill:#151515,stroke:#FFF313,color:#F2F2F2
+    classDef other fill:#F2F2F2,stroke:#9C9C9C,color:#000
+    class VISION,SAARAS,LLM,PRISM,BULBUL,TRANSLATE sarvam
+    class APP,GATE,READ,LISTEN,THINK,PREDICT,SPEAK,LANG,SYNC kaval
+    class WA,REDIS other
+    style F fill:none,stroke:#9C9C9C
+    style S fill:none,stroke:#9C9C9C
+    style AI fill:none,stroke:#9C9C9C
+```
+
+**One bill, end to end:** someone sends a bill photo on WhatsApp → Meta calls the webhook → Sarvam Vision reads it → Kaval replies with what it found and saves it to the family's home → the app picks it up on its next sync, and the trap rules check it for late fees, trials and price rises. Vercel Cron runs the daily alerts at 9 am IST.
+
 ## How it is built
 
 - `mobile/`: the Kaval app (Expo SDK 58, Expo Router, TypeScript). Runs on iPhone through Expo Go and in the browser at `/app`. Bills stay on the device unless the family connects WhatsApp.
